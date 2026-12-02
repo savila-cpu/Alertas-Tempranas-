@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { FileDown } from 'lucide-react'
+import { FileDown, Filter } from 'lucide-react'
 
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
 const cleanProgram=v=>String(v||'Sin programa').replace(/^\d+\s*-\s*/,'').trim()
@@ -31,8 +31,52 @@ function MiniBarList({rows,labelKey='name',valueKey='lostStudents',suffix=''}) {
 }
 
 function ReportTable({columns,rows,empty='No hay información para mostrar.'}) {
-  return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>
-    {rows.length===0?<tr><td colSpan={columns.length} className="empty">{empty}</td></tr>:rows.map((r,i)=><tr key={r._key||i}>{columns.map(c=><td key={c.key}>{c.render?c.render(r):r[c.key]}</td>)}</tr>)}
+  const [sort,setSort]=useState({key:'',dir:''})
+  const [open,setOpen]=useState('')
+
+  const sorted=useMemo(()=>{
+    if(!sort.key||!sort.dir)return rows
+    const col=columns.find(c=>c.key===sort.key)
+    return [...rows].sort((a,b)=>{
+      const av=a[sort.key], bv=b[sort.key]
+      const numeric=col?.numeric || (typeof av==='number'&&typeof bv==='number')
+      let result=0
+      if(numeric){
+        result=Number(av||0)-Number(bv||0)
+      }else{
+        result=String(av??'').localeCompare(String(bv??''),'es',{numeric:true,sensitivity:'base'})
+      }
+      return sort.dir==='asc'?result:-result
+    })
+  },[rows,columns,sort])
+
+  function choose(key,dir){
+    setSort({key,dir})
+    setOpen('')
+  }
+
+  return <div className="table-wrap" style={{overflow:'visible'}}>
+    <table><thead><tr>{columns.map(col=><th key={col.key} style={{position:'relative'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
+        <span>{col.label}</span>
+        <button type="button" title={'Ordenar '+col.label} onClick={()=>setOpen(open===col.key?'':col.key)}
+          style={{border:'1px solid #d7d1e4',background:sort.key===col.key?'#eee9fb':'#fff',borderRadius:5,padding:'3px 4px',display:'inline-flex',cursor:'pointer'}}>
+          <Filter size={13}/>
+        </button>
+      </div>
+      {open===col.key&&<div style={{position:'absolute',right:6,top:'calc(100% - 2px)',zIndex:30,minWidth:190,background:'#fff',border:'1px solid #cfc7df',boxShadow:'0 8px 24px rgba(44,32,82,.16)',borderRadius:7,padding:6,textAlign:'left'}}>
+        <button type="button" onClick={()=>choose(col.key,'asc')} style={{display:'block',width:'100%',padding:'8px 10px',border:0,background:'transparent',textAlign:'left',cursor:'pointer'}}>
+          {col.numeric?'Ordenar de menor a mayor':'Ordenar de A a Z'}
+        </button>
+        <button type="button" onClick={()=>choose(col.key,'desc')} style={{display:'block',width:'100%',padding:'8px 10px',border:0,background:'transparent',textAlign:'left',cursor:'pointer'}}>
+          {col.numeric?'Ordenar de mayor a menor':'Ordenar de Z a A'}
+        </button>
+        {sort.key===col.key&&<button type="button" onClick={()=>{setSort({key:'',dir:''});setOpen('')}} style={{display:'block',width:'100%',padding:'8px 10px',border:0,borderTop:'1px solid #eee9f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
+          Quitar orden
+        </button>}
+      </div>}
+    </th>)}</tr></thead><tbody>
+    {sorted.length===0?<tr><td colSpan={columns.length} className="empty">{empty}</td></tr>:sorted.map((r,i)=><tr key={r._key||i}>{columns.map(col=><td key={col.key}>{col.render?col.render(r):r[col.key]}</td>)}</tr>)}
   </tbody></table></div>
 }
 
@@ -137,10 +181,10 @@ export default function AcademicReport({rows=[],filters={}}){
           <div className="section-head"><div><h2>Pérdidas por modalidad</h2><p className="muted">Comparativo de estudiantes con pérdida definitiva</p></div></div>
           <ReportTable columns={[
             {key:'name',label:'Modalidad'},
-            {key:'students',label:'Evaluados'},
-            {key:'lostStudents',label:'Con pérdidas'},
-            {key:'lostSubjects',label:'Asignaturas perdidas'},
-            {key:'pct',label:'% con pérdidas',render:r=><b>{r.pct}%</b>}
+            {key:'students',label:'Evaluados',numeric:true},
+            {key:'lostStudents',label:'Con pérdidas',numeric:true},
+            {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},
+            {key:'pct',label:'% con pérdidas',numeric:true,render:r=><b>{r.pct}%</b>}
           ]} rows={modalityRows}/>
         </section>
         <section className="card page-card analytics-card">
@@ -168,15 +212,15 @@ export default function AcademicReport({rows=[],filters={}}){
       <section className="card page-card">
         <div className="section-head"><div><h2>Programas</h2><p className="muted">Ordenados por estudiantes con pérdidas</p></div></div>
         <ReportTable columns={[
-          {key:'name',label:'Programa'},{key:'students',label:'Evaluados'},{key:'lostStudents',label:'Estudiantes con pérdidas'},
-          {key:'lostSubjects',label:'Asignaturas perdidas'},{key:'pct',label:'% con pérdidas',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+          {key:'name',label:'Programa'},{key:'students',label:'Evaluados',numeric:true},{key:'lostStudents',label:'Estudiantes con pérdidas',numeric:true},
+          {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
         ]} rows={programRows}/>
       </section>
       <section className="card page-card">
         <div className="section-head"><div><h2>Docentes</h2><p className="muted">Resultados asociados a sus asignaturas calificadas</p></div></div>
         <ReportTable columns={[
-          {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados'},{key:'lostStudents',label:'Con pérdidas'},
-          {key:'lostSubjects',label:'Asignaturas perdidas'},{key:'pct',label:'% con pérdidas',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+          {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados',numeric:true},{key:'lostStudents',label:'Con pérdidas',numeric:true},
+          {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
         ]} rows={teacherRows}/>
       </section>
     </div>}
@@ -192,7 +236,7 @@ export default function AcademicReport({rows=[],filters={}}){
       <ReportTable columns={[
         {key:'estudiante',label:'Estudiante'},{key:'documento',label:'Identificación'},{key:'programa',label:'Programa'},
         {key:'modalidad',label:'Modalidad'},{key:'bloque',label:'Bloque'},{key:'asignatura',label:'Asignatura'},
-        {key:'docente',label:'Docente'},{key:'nota',label:'Nota definitiva',render:r=><span className="pill red">{r.nota}</span>},{key:'estado',label:'Estado'}
+        {key:'docente',label:'Docente'},{key:'nota',label:'Nota definitiva',numeric:true,render:r=><span className="pill red">{r.nota}</span>},{key:'estado',label:'Estado'}
       ]} rows={detailRows}/>
     </section>}
   </section>
