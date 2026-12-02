@@ -99,7 +99,7 @@ export default function AcademicReport({rows=[],filters={}}){
       const key=studentKey(r)
       if(!key)continue
       if(!byStudent.has(key))byStudent.set(key,new Set())
-      byStudent.get(key).add([r.codigoAsignatura||normalize(r.asignatura),r.bloque||'',r.programa||''].join('|'))
+      byStudent.get(key).add([r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||'',r.programa||''].join('|'))
     }
     const counts=new Map()
     for(const subjects of byStudent.values()){
