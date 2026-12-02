@@ -183,3 +183,18 @@ tbody tr:hover{background:#faf8ff}
 .bar-fill.severity-medium{background:#e5c84c}
 .bar-fill.severity-high{background:#ee9b55}
 .bar-fill.severity-critical{background:#d96b6b}
+
+
+/* Ficha académica del estudiante */
+.student-link{border:0;background:transparent;padding:0;color:#553783;font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.student-link:hover{color:#E6196B}
+.academic-modal-backdrop{position:fixed;inset:0;background:rgba(55,54,54,.35);display:flex;align-items:center;justify-content:center;padding:24px;z-index:1000}
+.academic-modal{width:min(1100px,96vw);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(55,54,54,.24)}
+.academic-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;border-bottom:1px solid #eee8f5;padding-bottom:14px}
+.academic-modal-head h2{margin:0;color:#373636}
+.academic-modal-head p{margin:6px 0 0;color:#746b80}
+.academic-modal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.academic-modal-stats>div{background:#f7f4fb;border:1px solid #e8e1f2;border-radius:12px;padding:14px}
+.academic-modal-stats span{display:block;font-size:12px;color:#746b80;margin-bottom:5px}
+.academic-modal-stats strong{font-size:24px;color:#553783}
+@media (max-width:760px){.academic-modal-stats{grid-template-columns:1fr}.academic-modal{padding:18px}.academic-modal-head{flex-direction:column}}
