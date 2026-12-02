@@ -98,24 +98,28 @@ export default function AcademicReport({rows=[],filters={}}){
   const studentSummaryRows=useMemo(()=>{
     const groups=new Map()
     for(const r of finalRows){
-      const key=[studentKey(r),r.programa||'',r.modalidad||''].join('|')
-      if(!studentKey(r))continue
+      const key=studentKey(r)
+      if(!key)continue
       if(!groups.has(key))groups.set(key,{
         _key:key,
         estudiante:r.estudiante,
         documento:r.documento,
-        programa:cleanProgram(r.programa),
-        modalidad:r.modalidad,
+        programas:new Set(),
+        modalidades:new Set(),
         matriculadas:new Set(),
         perdidas:new Set()
       })
       const g=groups.get(key)
-      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||''].join('|')
+      g.programas.add(cleanProgram(r.programa))
+      g.modalidades.add(r.modalidad||'Sin modalidad')
+      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.programa||'',r.bloque||''].join('|')
       g.matriculadas.add(subjectKey)
       if(r.perdidoFinal)g.perdidas.add(subjectKey)
     }
     return [...groups.values()].map(g=>({
       ...g,
+      programa:[...g.programas].join(' / '),
+      modalidad:[...g.modalidades].join(' / '),
       matriculadas:g.matriculadas.size,
       perdidas:g.perdidas.size,
       pctPerdidas:g.matriculadas.size?Math.round(g.perdidas.size/g.matriculadas.size*100):0
@@ -145,7 +149,7 @@ export default function AcademicReport({rows=[],filters={}}){
   const selectedStudentRows=useMemo(()=>{
     if(!selectedStudent)return []
     return finalRows
-      .filter(r=>studentKey(r)===selectedStudent.documento && cleanProgram(r.programa)===selectedStudent.programa && r.modalidad===selectedStudent.modalidad)
+      .filter(r=>studentKey(r)===selectedStudent.documento)
       .map(r=>({
         _key:[r.documento,r.asignatura,r.bloque,r.corte].join('|'),
         asignatura:r.asignatura,
