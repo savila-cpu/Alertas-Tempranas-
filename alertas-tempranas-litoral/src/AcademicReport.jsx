@@ -20,14 +20,24 @@ function pct(n,d){ return d?Math.round(n/d*100):0 }
 
 function MiniBarList({rows,labelKey='name',valueKey='lostStudents',suffix=''}) {
   const max=Math.max(1,...rows.map(r=>Number(r[valueKey]||0)))
+  const severityClass=p=>{
+    const n=Number(p||0)
+    if(n>=40)return 'severity-critical'
+    if(n>=25)return 'severity-high'
+    if(n>=10)return 'severity-medium'
+    return 'severity-low'
+  }
   return <div className="bar-chart">
-    {rows.length===0?<p className="muted">No hay información para los filtros seleccionados.</p>:rows.map((r,i)=>
-      <div className="bar-chart-row" key={String(r[labelKey])}>
+    {rows.length===0?<p className="muted">No hay información para los filtros seleccionados.</p>:rows.map((r,i)=>{
+      const percentage=Number(r.pct||0)
+      return <div className="bar-chart-row academic-loss-bar" key={String(r[labelKey])}>
         <div className="bar-label" title={r[labelKey]}>{r[labelKey]}</div>
-        <div className="bar-track"><div className="bar-fill" style={{width:`${Number(r[valueKey]||0)/max*100}%`}}/></div>
-        <strong>{r[valueKey]}{suffix}</strong>
+        <div className="bar-track" title={`${r[labelKey]} · ${r[valueKey]} estudiantes · ${percentage}%`}>
+          <div className={`bar-fill ${severityClass(percentage)}`} style={{width:`${Number(r[valueKey]||0)/max*100}%`}}/>
+        </div>
+        <strong>{r[valueKey]} <small>{percentage}%</small>{suffix}</strong>
       </div>
-    )}
+    })}
   </div>
 }
 
