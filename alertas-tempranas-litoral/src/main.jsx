@@ -605,6 +605,67 @@ function subjectBaseName(name){
 function subjectGroupName(name){
   const original=subjectBaseName(name)
   const key=normalize(original)
+
+  // Reglas académicas confirmadas por coordinación.
+  // Se evalúan antes del catálogo exacto para absorber denominaciones compuestas
+  // y variantes con nombres dobles, sufijos o aclaraciones entre guiones.
+
+  // Electiva III = Electiva de Internacionalización
+  if(
+    key==='electiva_iii' ||
+    key==='electiva_3' ||
+    key.includes('electiva_iii') ||
+    key.includes('electiva_internacional') ||
+    key.includes('electiva_de_internacionalizacion') ||
+    key.includes('electiva_internacionalizacion')
+  ) return 'Electiva de Internacionalización'
+
+  // Electiva II = Electiva Empresarial
+  if(
+    key==='electiva_ii' ||
+    key==='electiva_2' ||
+    key.includes('electiva_ii') ||
+    key.includes('electiva_empresarial')
+  ) return 'Electiva Empresarial'
+
+  // Electiva I = Electiva Tecnológica = Tecnología de Información y Comunicación
+  if(
+    key==='electiva_i' ||
+    key==='electiva_1' ||
+    key.includes('electiva_tecnologica') ||
+    key.includes('tecnologia_de_la_informacion_y_comunicacion') ||
+    key.includes('tecnologia_de_informacion_y_comunicacion') ||
+    key.includes('tecnologias_de_informacion_y_comunicacion') ||
+    key.includes('tecnologias_de_la_informacion_y_comunicacion')
+  ) return 'Tecnologías de Información y Comunicación'
+
+  // Taller de Comunicaciones = Competencias Comunicativas
+  if(
+    key.includes('taller_de_comunicaciones') ||
+    key.includes('competencias_comunicativas')
+  ) return 'Competencias Comunicativas'
+
+  // Estadística = Bioestadística = Estadística aplicada a la empresa
+  if(
+    key==='estadistica' ||
+    key.includes('bioestadistica') ||
+    key.includes('estadistica_aplicada_a_la_empresa')
+  ) return 'Estadística'
+
+  // Diseño de Proyecto = Diseño de Proyectos de Investigación = Investigación I
+  if(
+    key==='diseno_proyecto' ||
+    key==='diseno_proyectos' ||
+    key==='diseno_de_proyecto' ||
+    key==='diseno_de_proyectos' ||
+    key.includes('diseno_de_proyectos_de_investigacion') ||
+    key.includes('diseno_proyectos_de_investigacion') ||
+    key==='investigacion_i'
+  ) return 'Diseño de Proyectos de Investigación'
+
+  // Todas las variantes de Cátedra Litoralista se agrupan.
+  if(key.includes('catedra_litoralista')) return 'Cátedra Litoralista'
+
   return SUBJECT_EQUIVALENCES[key] || original || 'Sin información'
 }
 function groupSubjects(data){
