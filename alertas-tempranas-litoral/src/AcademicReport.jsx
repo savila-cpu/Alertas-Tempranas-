@@ -96,10 +96,13 @@ export default function AcademicReport({rows=[],filters={}}){
   },[finalRows])
 
   const studentSummaryRows=useMemo(()=>{
+    const lostStudentIds=new Set(lostRows.map(studentKey).filter(Boolean))
     const groups=new Map()
+
     for(const r of finalRows){
       const key=studentKey(r)
-      if(!key)continue
+      if(!key || !lostStudentIds.has(key))continue
+
       if(!groups.has(key))groups.set(key,{
         _key:key,
         estudiante:r.estudiante,
@@ -109,13 +112,18 @@ export default function AcademicReport({rows=[],filters={}}){
         matriculadas:new Set(),
         perdidas:new Set()
       })
+
       const g=groups.get(key)
       g.programas.add(cleanProgram(r.programa))
       g.modalidades.add(r.modalidad||'Sin modalidad')
-      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.programa||'',r.bloque||''].join('|')
+
+      // Una asignatura se identifica por código y bloque cuando aplique.
+      // No se separa por programa para no duplicar al estudiante en el consolidado.
+      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||''].join('|')
       g.matriculadas.add(subjectKey)
       if(r.perdidoFinal)g.perdidas.add(subjectKey)
     }
+
     return [...groups.values()].map(g=>({
       ...g,
       programa:[...g.programas].join(' / '),
@@ -123,8 +131,8 @@ export default function AcademicReport({rows=[],filters={}}){
       matriculadas:g.matriculadas.size,
       perdidas:g.perdidas.size,
       pctPerdidas:g.matriculadas.size?Math.round(g.perdidas.size/g.matriculadas.size*100):0
-    })).filter(g=>g.perdidas>0).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
-  },[finalRows])
+    })).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
+  },[finalRows,lostRows])
 
   const lossCountDistribution=useMemo(()=>{
     const counts=new Map()
