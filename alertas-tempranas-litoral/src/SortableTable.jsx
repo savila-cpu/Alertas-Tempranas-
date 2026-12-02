@@ -20,7 +20,8 @@ export default function SortableTable({columns,rows,empty='No hay información p
     return [...rows].sort((a,b)=>{
       const av=col.sortValue?col.sortValue(a):a?.[col.key]
       const bv=col.sortValue?col.sortValue(b):b?.[col.key]
-      const cmp=compareValues(av,bv,Boolean(col.numeric))
+      const autoNumeric=col.numeric===true || (col.numeric!==false && av!=='' && bv!=='' && Number.isFinite(Number(av)) && Number.isFinite(Number(bv)))
+      const cmp=compareValues(av,bv,autoNumeric)
       return sort.dir==='asc'?cmp:-cmp
     })
   },[rows,columns,sort])
