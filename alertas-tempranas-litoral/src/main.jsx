@@ -3,12 +3,13 @@ import { createRoot } from 'react-dom/client'
 import {
   LogOut, Users, LayoutDashboard, ShieldCheck, GraduationCap,
   BookOpen, HeartHandshake, Database, RefreshCw, FilterX,
-  AlertTriangle, FileDown, Search, UserRound, ChevronDown
+  AlertTriangle, FileDown, Search, UserRound, ChevronDown, BarChart3
 } from 'lucide-react'
 import { supabase } from './supabase'
 import FollowupHistoryButton from './FollowupHistory'
 import TeacherProfile from './TeacherProfile'
 import ETDHPanel from './ETDHPanel'
+import AcademicReport from './AcademicReport'
 import './styles.css'
 
 const SHEET_ID = '1PCA-H_KFyTOb_d1ry35dtDkYcCBIEshtDlyP3WSM1OU'
@@ -992,6 +993,7 @@ function Dashboard({profile}){
       ['inicio','Inicio',LayoutDashboard],
       ['estudiantes','Estudiantes',Users],
       ['programas','Programas',GraduationCap],
+      ['informe-academico','Informe Académico',BarChart3],
       ['etdh','ETDH',GraduationCap],
       ['docentes','Docentes',UserRound],
       ['asignaturas','Asignaturas',BookOpen],
@@ -1119,6 +1121,8 @@ function Dashboard({profile}){
         </div>
       </>}
 
+      {tab==='informe-academico'&&profile?.role!=='docente'&&<AcademicReport rows={finalRows} filters={filters}/>}
+      
       {tab==='estudiantes'&&<section className="card page-card">
         <div className="page-title compact"><div><h1>Estudiantes</h1><p>Consulta de pérdidas definitivas del semestre. Virtual consolida los resultados finales de los bloques 1 y 2; Presencial toma el corte 3 definitivo.</p></div></div>
         <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'end',marginBottom:18}}>
