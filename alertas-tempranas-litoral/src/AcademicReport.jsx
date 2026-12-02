@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { FileDown } from 'lucide-react'
+import { FileDown, X } from 'lucide-react'
 import SortableTable from './SortableTable'
 
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
@@ -48,6 +48,7 @@ function ReportTable({columns,rows,empty='No hay información para mostrar.'}) {
 export default function AcademicReport({rows=[],filters={}}){
   const [view,setView]=useState('resumen')
   const [search,setSearch]=useState('')
+  const [selectedStudent,setSelectedStudent]=useState(null)
 
   const finalRows=useMemo(()=>rows.filter(r=>r.esResultadoFinal&&r.notaFinalValida),[rows])
   const lostRows=useMemo(()=>finalRows.filter(r=>r.perdidoFinal),[finalRows])
@@ -137,6 +138,21 @@ export default function AcademicReport({rows=[],filters={}}){
       pctPerdidas:g.matriculadas.size?Math.round(g.perdidas.size/g.matriculadas.size*100):0
     })).filter(g=>g.perdidas>0).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
   },[finalRows])
+
+  const selectedStudentRows=useMemo(()=>{
+    if(!selectedStudent)return []
+    return finalRows
+      .filter(r=>studentKey(r)===selectedStudent.documento && cleanProgram(r.programa)===selectedStudent.programa && r.modalidad===selectedStudent.modalidad)
+      .map(r=>({
+        _key:[r.documento,r.asignatura,r.bloque,r.corte].join('|'),
+        asignatura:r.asignatura,
+        docente:r.docente,
+        bloque:r.modalidad?.toLowerCase().includes('virtual')?(r.bloque||'—'):'—',
+        nota:Number(r.promedio||0).toFixed(2),
+        estado:r.perdidoFinal?'Perdió':'Aprobó'
+      }))
+      .sort((a,b)=>a.asignatura.localeCompare(b.asignatura,'es'))
+  },[selectedStudent,finalRows])
 
   const detailRows=useMemo(()=>lostRows.map(r=>({
     _key:[r.documento,r.programa,r.asignatura,r.bloque,r.corte].join('|'),
@@ -230,7 +246,7 @@ export default function AcademicReport({rows=[],filters={}}){
       <section className="card page-card" style={{marginBottom:18}}>
         <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
         <ReportTable columns={[
-          {key:'estudiante',label:'Estudiante'},
+          {key:'estudiante',label:'Estudiante',render:r=><button type="button" className="student-link" onClick={()=>setSelectedStudent(r)}>{r.estudiante}</button>},
           {key:'documento',label:'Identificación'},
           {key:'programa',label:'Programa'},
           {key:'modalidad',label:'Modalidad'},
@@ -273,5 +289,32 @@ export default function AcademicReport({rows=[],filters={}}){
         {key:'docente',label:'Docente'},{key:'nota',label:'Nota definitiva',numeric:true,render:r=><span className="pill red">{r.nota}</span>},{key:'estado',label:'Estado'}
       ]} rows={detailRows}/>
     </section>}
+    {selectedStudent&&<div className="academic-modal-backdrop" onClick={()=>setSelectedStudent(null)}>
+      <div className="academic-modal" onClick={e=>e.stopPropagation()}>
+        <div className="academic-modal-head">
+          <div>
+            <h2>{selectedStudent.estudiante}</h2>
+            <p>{selectedStudent.documento} · {selectedStudent.programa} · {selectedStudent.modalidad}</p>
+          </div>
+          <button type="button" className="ghost small" onClick={()=>setSelectedStudent(null)}><X size={17}/>Cerrar</button>
+        </div>
+
+        <div className="academic-modal-stats">
+          <div><span>Asignaturas matriculadas</span><strong>{selectedStudent.matriculadas}</strong></div>
+          <div><span>Asignaturas perdidas</span><strong>{selectedStudent.perdidas}</strong></div>
+          <div><span>% de asignaturas perdidas</span><strong>{selectedStudent.pctPerdidas}%</strong></div>
+        </div>
+
+        <div className="section-head" style={{marginTop:18}}><div><h3>Detalle académico</h3><p className="muted">Resultados definitivos registrados para el estudiante</p></div></div>
+        <ReportTable columns={[
+          {key:'asignatura',label:'Asignatura'},
+          {key:'docente',label:'Docente'},
+          {key:'bloque',label:'Bloque'},
+          {key:'nota',label:'Nota definitiva',numeric:true,render:r=><span className={r.estado==='Perdió'?'pill red':'pill'}>{r.nota}</span>},
+          {key:'estado',label:'Estado'}
+        ]} rows={selectedStudentRows}/>
+      </div>
+    </div>}
+
   </section>
 }
