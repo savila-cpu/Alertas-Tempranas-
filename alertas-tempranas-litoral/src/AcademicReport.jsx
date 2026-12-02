@@ -93,6 +93,24 @@ export default function AcademicReport({rows=[],filters={}}){
     }).filter(r=>r.lostStudents>0).sort((a,b)=>b.lostStudents-a.lostStudents||b.pct-a.pct)
   },[finalRows])
 
+  const lossCountDistribution=useMemo(()=>{
+    const byStudent=new Map()
+    for(const r of lostRows){
+      const key=studentKey(r)
+      if(!key)continue
+      if(!byStudent.has(key))byStudent.set(key,new Set())
+      byStudent.get(key).add([r.codigoAsignatura||normalize(r.asignatura),r.bloque||'',r.programa||''].join('|'))
+    }
+    const counts=new Map()
+    for(const subjects of byStudent.values()){
+      const n=subjects.size
+      counts.set(n,(counts.get(n)||0)+1)
+    }
+    return [...counts.entries()]
+      .map(([lostCount,students])=>({lostCount,students}))
+      .sort((a,b)=>b.lostCount-a.lostCount)
+  },[lostRows])
+
   const detailRows=useMemo(()=>lostRows.map(r=>({
     _key:[r.documento,r.programa,r.asignatura,r.bloque,r.corte].join('|'),
     estudiante:r.estudiante,
@@ -161,6 +179,14 @@ export default function AcademicReport({rows=[],filters={}}){
           <MiniBarList rows={teacherRows.slice(0,6)}/>
         </section>
       </div>
+
+      <section className="card page-card" style={{marginTop:18}}>
+        <div className="section-head"><div><h2>Estudiantes por número de asignaturas perdidas</h2><p className="muted">Distribución de estudiantes únicos según la cantidad de asignaturas perdidas definitivamente.</p></div></div>
+        <ReportTable columns={[
+          {key:'lostCount',label:'Asignaturas perdidas',numeric:true},
+          {key:'students',label:'Número de estudiantes',numeric:true,render:r=><span className="pill red">{r.students}</span>}
+        ]} rows={lossCountDistribution}/>
+      </section>
 
       <section className="card page-card" style={{marginTop:18}}>
         <div className="section-head"><div><h2>Hallazgos académicos</h2><p className="muted">Lectura rápida del filtro actual</p></div></div>
