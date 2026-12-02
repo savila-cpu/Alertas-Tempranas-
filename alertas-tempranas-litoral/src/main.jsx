@@ -10,6 +10,7 @@ import FollowupHistoryButton from './FollowupHistory'
 import TeacherProfile from './TeacherProfile'
 import ETDHPanel from './ETDHPanel'
 import AcademicReport from './AcademicReport'
+import SortableTable from './SortableTable'
 import './styles.css'
 
 const SHEET_ID = '1PCA-H_KFyTOb_d1ry35dtDkYcCBIEshtDlyP3WSM1OU'
@@ -594,9 +595,7 @@ function groupSubjects(data){
 }
 
 function SimpleTable({columns,rows,empty='No hay información para mostrar.'}){
-  return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>
-    {rows.length===0?<tr><td colSpan={columns.length} className="empty">{empty}</td></tr>:rows.map((r,i)=><tr key={i}>{columns.map(c=><td key={c.key}>{c.render?c.render(r):r[c.key]}</td>)}</tr>)}
-  </tbody></table></div>
+  return <SortableTable columns={columns} rows={rows} empty={empty}/>
 }
 
 function Dashboard({profile}){
