@@ -111,6 +111,33 @@ export default function AcademicReport({rows=[],filters={}}){
       .sort((a,b)=>b.lostCount-a.lostCount)
   },[lostRows])
 
+  const studentSummaryRows=useMemo(()=>{
+    const groups=new Map()
+    for(const r of finalRows){
+      const key=[studentKey(r),r.programa||'',r.modalidad||''].join('|')
+      if(!studentKey(r))continue
+      if(!groups.has(key))groups.set(key,{
+        _key:key,
+        estudiante:r.estudiante,
+        documento:r.documento,
+        programa:cleanProgram(r.programa),
+        modalidad:r.modalidad,
+        matriculadas:new Set(),
+        perdidas:new Set()
+      })
+      const g=groups.get(key)
+      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||''].join('|')
+      g.matriculadas.add(subjectKey)
+      if(r.perdidoFinal)g.perdidas.add(subjectKey)
+    }
+    return [...groups.values()].map(g=>({
+      ...g,
+      matriculadas:g.matriculadas.size,
+      perdidas:g.perdidas.size,
+      pctPerdidas:g.matriculadas.size?Math.round(g.perdidas.size/g.matriculadas.size*100):0
+    })).filter(g=>g.perdidas>0).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
+  },[finalRows])
+
   const detailRows=useMemo(()=>lostRows.map(r=>({
     _key:[r.documento,r.programa,r.asignatura,r.bloque,r.corte].join('|'),
     estudiante:r.estudiante,
@@ -199,22 +226,37 @@ export default function AcademicReport({rows=[],filters={}}){
       </section>
     </>}
 
-    {view==='programas'&&<div className="two-col">
-      <section className="card page-card">
-        <div className="section-head"><div><h2>Programas</h2><p className="muted">Ordenados por estudiantes con pérdidas</p></div></div>
+    {view==='programas'&&<>
+      <div className="two-col">
+        <section className="card page-card">
+          <div className="section-head"><div><h2>Programas</h2><p className="muted">Ordenados por estudiantes con pérdidas</p></div></div>
+          <ReportTable columns={[
+            {key:'name',label:'Programa'},{key:'students',label:'Evaluados',numeric:true},{key:'lostStudents',label:'Estudiantes con pérdidas',numeric:true},
+            {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+          ]} rows={programRows}/>
+        </section>
+        <section className="card page-card">
+          <div className="section-head"><div><h2>Docentes</h2><p className="muted">Resultados asociados a sus asignaturas calificadas</p></div></div>
+          <ReportTable columns={[
+            {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados',numeric:true},{key:'lostStudents',label:'Con pérdidas',numeric:true},
+            {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+          ]} rows={teacherRows}/>
+        </section>
+      </div>
+
+      <section className="card page-card" style={{marginTop:18}}>
+        <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
         <ReportTable columns={[
-          {key:'name',label:'Programa'},{key:'students',label:'Evaluados',numeric:true},{key:'lostStudents',label:'Estudiantes con pérdidas',numeric:true},
-          {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
-        ]} rows={programRows}/>
+          {key:'estudiante',label:'Estudiante'},
+          {key:'documento',label:'Identificación'},
+          {key:'programa',label:'Programa'},
+          {key:'modalidad',label:'Modalidad'},
+          {key:'matriculadas',label:'Asignaturas matriculadas',numeric:true},
+          {key:'perdidas',label:'Asignaturas perdidas',numeric:true,render:r=><span className="pill red">{r.perdidas}</span>},
+          {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>}
+        ]} rows={studentSummaryRows}/>
       </section>
-      <section className="card page-card">
-        <div className="section-head"><div><h2>Docentes</h2><p className="muted">Resultados asociados a sus asignaturas calificadas</p></div></div>
-        <ReportTable columns={[
-          {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados',numeric:true},{key:'lostStudents',label:'Con pérdidas',numeric:true},
-          {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
-        ]} rows={teacherRows}/>
-      </section>
-    </div>}
+    </>}
 
     {view==='detalle'&&<section className="card page-card">
       <div className="section-head"><div><h2>Detalle de estudiantes con pérdidas</h2><p className="muted">Una fila por asignatura perdida definitivamente</p></div>
