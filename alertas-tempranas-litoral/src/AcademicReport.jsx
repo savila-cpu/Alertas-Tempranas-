@@ -311,7 +311,7 @@ export default function AcademicReport({rows=[],filters={}}){
           <ReportTable columns={[
             {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados',numeric:true},{key:'lostStudents',label:'Con pérdidas',numeric:true},
             {key:'lostSubjects',label:'Asignaturas perdidas',numeric:true},{key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>},
-            {key:'detalle',label:'Vista detallada',sortable:false,render:r=><button type="button" className="detail-eye-btn" title="Ver programas con pérdidas" onClick={()=>setSelectedTeacher(r)}><Eye size={18}/></button>}
+            {key:'detalle',label:'',sortable:false,stickyRight:true,render:r=><button type="button" className="detail-eye-btn" title="Ver programas con pérdidas" onClick={()=>setSelectedTeacher(r)}><Eye size={18}/></button>}
           ]} rows={teacherRows}/>
         </section>
       </div>
