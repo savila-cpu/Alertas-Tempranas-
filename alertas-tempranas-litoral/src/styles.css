@@ -198,3 +198,7 @@ tbody tr:hover{background:#faf8ff}
 .academic-modal-stats span{display:block;font-size:12px;color:#746b80;margin-bottom:5px}
 .academic-modal-stats strong{font-size:24px;color:#553783}
 @media (max-width:760px){.academic-modal-stats{grid-template-columns:1fr}.academic-modal{padding:18px}.academic-modal-head{flex-direction:column}}
+
+
+.detail-eye-btn{border:0;background:transparent;color:#553783;display:inline-flex;align-items:center;justify-content:center;padding:4px;cursor:pointer;border-radius:6px}
+.detail-eye-btn:hover{background:#f0ebf8;color:#E6196B}
