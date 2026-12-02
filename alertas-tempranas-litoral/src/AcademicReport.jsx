@@ -95,24 +95,6 @@ export default function AcademicReport({rows=[],filters={}}){
     }).filter(r=>r.lostStudents>0).sort((a,b)=>b.lostStudents-a.lostStudents||b.pct-a.pct)
   },[finalRows])
 
-  const lossCountDistribution=useMemo(()=>{
-    const byStudent=new Map()
-    for(const r of lostRows){
-      const key=studentKey(r)
-      if(!key)continue
-      if(!byStudent.has(key))byStudent.set(key,new Set())
-      byStudent.get(key).add([r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||'',r.programa||''].join('|'))
-    }
-    const counts=new Map()
-    for(const subjects of byStudent.values()){
-      const n=subjects.size
-      counts.set(n,(counts.get(n)||0)+1)
-    }
-    return [...counts.entries()]
-      .map(([lostCount,students])=>({lostCount,students}))
-      .sort((a,b)=>b.lostCount-a.lostCount)
-  },[lostRows])
-
   const studentSummaryRows=useMemo(()=>{
     const groups=new Map()
     for(const r of finalRows){
@@ -139,6 +121,16 @@ export default function AcademicReport({rows=[],filters={}}){
       pctPerdidas:g.matriculadas.size?Math.round(g.perdidas.size/g.matriculadas.size*100):0
     })).filter(g=>g.perdidas>0).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
   },[finalRows])
+
+  const lossCountDistribution=useMemo(()=>{
+    const counts=new Map()
+    for(const student of studentSummaryRows){
+      counts.set(student.perdidas,(counts.get(student.perdidas)||0)+1)
+    }
+    return [...counts.entries()]
+      .map(([lostCount,students])=>({lostCount,students}))
+      .sort((a,b)=>b.lostCount-a.lostCount)
+  },[studentSummaryRows])
 
   const filteredStudentSummaryRows=useMemo(()=>{
     if(lossCountFilter===null)return studentSummaryRows
