@@ -193,7 +193,7 @@ function normalizeRecord(row){
   let perdidoFinal=false
 
   return {
-    ...row, estudiante, documento, programa, snies, docente, asignatura, codigoAsignatura, codigoCurso,
+    ...row, estudiante, documento, programa, snies, docente, asignatura, asignaturaUnificada:subjectGroupName(asignatura), codigoAsignatura, codigoCurso,
     modalidad, bloque, corte, periodo, porcentaje, promedio, minimoEsperado, aporteCorte, minimoCorte, enRiesgo, enRiesgoAcumulado, evaluacionCorteCompleta,
     esResultadoFinal, notaFinalValida, perdidoFinal,
     sinReporte, estadoBienestar, observaciones, asesor,
@@ -528,30 +528,55 @@ const groupRows=(data,key)=>Object.values(data.reduce((acc,r)=>{
 // Normalización de variantes tipográficas y sufijos de grupo/programa observados en Notas.
 // Las equivalencias de contenido se limitan a denominaciones académicas afines conocidas.
 const SUBJECT_EQUIVALENCES = {
+  // Comunicaciones
   'taller_de_comunicaciones': 'Competencias Comunicativas',
   'competencias_comunicativas': 'Competencias Comunicativas',
+
+  // Electiva I / TIC / Electiva Tecnológica
+  'electiva_i': 'Tecnologías de Información y Comunicación',
+  'electiva_1': 'Tecnologías de Información y Comunicación',
+  'electiva_i_tic': 'Tecnologías de Información y Comunicación',
+  'electiva_tecnologica_electiva_i_tic': 'Tecnologías de Información y Comunicación',
+  'electiva_tecnologica': 'Tecnologías de Información y Comunicación',
   'tecnologia_de_la_informacion_y_comunicacion': 'Tecnologías de Información y Comunicación',
   'tecnologias_de_informacion_y_comunicacion': 'Tecnologías de Información y Comunicación',
   'tecnologia_de_informacion_y_comunicacion': 'Tecnologías de Información y Comunicación',
   'tecnologias_de_la_informacion_y_comunicacion': 'Tecnologías de Información y Comunicación',
+
+  // Electiva II / Empresarial
+  'electiva_ii': 'Electiva Empresarial',
+  'electiva_2': 'Electiva Empresarial',
+  'electiva_empresarial': 'Electiva Empresarial',
+
+  // Electiva III / Internacionalización
+  'electiva_iii': 'Electiva de Internacionalización',
+  'electiva_3': 'Electiva de Internacionalización',
+  'electiva_internacional': 'Electiva de Internacionalización',
+  'electiva_internacionalizacion': 'Electiva de Internacionalización',
+  'electiva_de_internacionalizacion': 'Electiva de Internacionalización',
+
+  // Estadística
+  'estadistica': 'Estadística',
+  'bioestadistica': 'Estadística',
+  'estadistica_aplicada_a_la_empresa': 'Estadística',
+
+  // Diseño / Investigación I
+  'diseno_proyecto': 'Diseño de Proyectos de Investigación',
+  'diseno_proyectos': 'Diseño de Proyectos de Investigación',
+  'diseno_de_proyecto': 'Diseño de Proyectos de Investigación',
+  'diseno_de_proyectos': 'Diseño de Proyectos de Investigación',
+  'diseno_de_proyectos_de_investigacion': 'Diseño de Proyectos de Investigación',
+  'diseno_proyectos_de_investigacion': 'Diseño de Proyectos de Investigación',
+  'investigacion_i': 'Diseño de Proyectos de Investigación',
   'catedra_litoralista_para_la_paz': 'Cátedra Litoralista',
   'catedra_litoralista': 'Cátedra Litoralista',
   'catedra_de_transformacion_social': 'Cátedra de Transformación Social',
   'catedra_transformacion_social': 'Cátedra de Transformación Social',
   'matematicas_basicas': 'Matemática Básica',
   'matematica_basica': 'Matemática Básica',
-  'diseno_proyectos': 'Diseño de Proyectos',
-  'diseno_de_proyectos': 'Diseño de Proyectos',
-  'diseno_de_proyectos_de_investigacion': 'Diseño de Proyectos de Investigación',
-  'diseno_proyectos_de_investigacion': 'Diseño de Proyectos de Investigación',
   'practicas': 'Prácticas Empresariales',
   'practica_empresarial': 'Prácticas Empresariales',
   'practicas_empresariales': 'Prácticas Empresariales',
-  'electiva_internacional': 'Electiva de Internacionalización',
-  'electiva_internacionalizacion': 'Electiva de Internacionalización',
-  'electiva_de_internacionalizacion': 'Electiva de Internacionalización',
-  'electiva_tecnologica': 'Electiva Tecnológica',
-  'electiva_empresarial': 'Electiva Empresarial',
   'cadena_de_suministros': 'Cadena de Suministros',
   'cadena_de_suministro': 'Cadena de Suministros',
   'sistema_de_gestion_de_calidad': 'Sistema de Gestión de Calidad',
