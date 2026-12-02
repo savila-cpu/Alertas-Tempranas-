@@ -227,6 +227,19 @@ export default function AcademicReport({rows=[],filters={}}){
     </>}
 
     {view==='programas'&&<>
+      <section className="card page-card" style={{marginBottom:18}}>
+        <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
+        <ReportTable columns={[
+          {key:'estudiante',label:'Estudiante'},
+          {key:'documento',label:'Identificación'},
+          {key:'programa',label:'Programa'},
+          {key:'modalidad',label:'Modalidad'},
+          {key:'matriculadas',label:'Asignaturas matriculadas',numeric:true},
+          {key:'perdidas',label:'Asignaturas perdidas',numeric:true,render:r=><span className="pill red">{r.perdidas}</span>},
+          {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>}
+        ]} rows={studentSummaryRows}/>
+      </section>
+
       <div className="two-col">
         <section className="card page-card">
           <div className="section-head"><div><h2>Programas</h2><p className="muted">Ordenados por estudiantes con pérdidas</p></div></div>
@@ -244,18 +257,6 @@ export default function AcademicReport({rows=[],filters={}}){
         </section>
       </div>
 
-      <section className="card page-card" style={{marginTop:18}}>
-        <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
-        <ReportTable columns={[
-          {key:'estudiante',label:'Estudiante'},
-          {key:'documento',label:'Identificación'},
-          {key:'programa',label:'Programa'},
-          {key:'modalidad',label:'Modalidad'},
-          {key:'matriculadas',label:'Asignaturas matriculadas',numeric:true},
-          {key:'perdidas',label:'Asignaturas perdidas',numeric:true,render:r=><span className="pill red">{r.perdidas}</span>},
-          {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>}
-        ]} rows={studentSummaryRows}/>
-      </section>
     </>}
 
     {view==='detalle'&&<section className="card page-card">
