@@ -904,16 +904,18 @@ function Dashboard({profile}){
     }
   }
 
-  const pendingNotesRows=filtered
+  // Las notas pendientes se consultan únicamente cuando el usuario selecciona
+  // un periodo. Sin filtro de periodo no se mezclan pendientes históricos.
+  const pendingNotesRows=filters.periodo ? filtered
     .filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
     .map(r=>{
       const esperado=expectedEvaluationPercentage(r)
       const pendiente=esperado!==null && Number(r.porcentaje||0)<esperado
       return {...r,porcentajeEsperado:esperado,porcentajeFaltante:esperado===null?null:Math.max(0,esperado-Number(r.porcentaje||0)),pendiente}
     })
-    .filter(r=>r.pendiente)
+    .filter(r=>r.pendiente) : []
 
-  const currentAcademicRows=filtered.filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
+  const currentAcademicRows=(filters.periodo?filtered:finalRows).filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
   const currentCompleteRows=currentAcademicRows.filter(r=>{
     const esperado=expectedEvaluationPercentage(r)
     return esperado!==null && Number(r.porcentaje||0)>=esperado
