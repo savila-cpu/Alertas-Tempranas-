@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Plus, RefreshCw, Save, Search, UserPlus, X } from 'lucide-react'
 import { supabase } from './supabase'
+import SortableTable from './SortableTable'
 
 const CURRENT_MODULE = 3
 
@@ -173,22 +174,22 @@ export default function ETDHPanel({profile}){
       </div>
 
       <div className="etdh-table-wrap">
-        <table className="data-table etdh-table">
-          <thead><tr><th>Estudiante</th><th>Programa</th><th>Aplicativo</th><th>Formativo</th><th>Cognitivo</th><th>Cargue</th><th>Observaciones</th>{canEdit&&<th>Acción</th>}</tr></thead>
-          <tbody>
-            {rows.map(r=><tr key={r.id}>
-              <td><strong>{r.full_name}</strong><div className="muted">{r.document}</div></td>
-              <td>{r.program}</td>
-              <td>{valueOrBlank(r.grade?.aplicativo)===''?'—':r.grade.aplicativo}</td>
-              <td>{valueOrBlank(r.grade?.formativo)===''?'—':r.grade.formativo}</td>
-              <td>{valueOrBlank(r.grade?.cognitivo)===''?'—':r.grade.cognitivo}</td>
-              <td><span className={'status-badge '+(r.completed?'on':'pending')}>{r.completed?'100% completo':'Pendiente'}</span></td>
-              <td>{r.grade?.observations||'—'}</td>
-              {canEdit&&<td><button type="button" className="refresh" onClick={()=>openGrade(r)}>Editar notas</button></td>}
-            </tr>)}
-            {!loading&&rows.length===0&&<tr><td colSpan={canEdit?8:7} className="muted">No hay estudiantes ETDH para los filtros seleccionados.</td></tr>}
-          </tbody>
-        </table>
+        <SortableTable
+          className="data-table etdh-table"
+          rows={rows}
+          rowKey={r=>r.id}
+          empty={loading?'Cargando…':'No hay estudiantes ETDH para los filtros seleccionados.'}
+          columns={[
+            {key:'full_name',label:'Estudiante',render:r=><><strong>{r.full_name}</strong><div className="muted">{r.document}</div></>},
+            {key:'program',label:'Programa'},
+            {key:'aplicativo',label:'Aplicativo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.aplicativo),render:r=>valueOrBlank(r.grade?.aplicativo)===''?'—':r.grade.aplicativo},
+            {key:'formativo',label:'Formativo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.formativo),render:r=>valueOrBlank(r.grade?.formativo)===''?'—':r.grade.formativo},
+            {key:'cognitivo',label:'Cognitivo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.cognitivo),render:r=>valueOrBlank(r.grade?.cognitivo)===''?'—':r.grade.cognitivo},
+            {key:'completed',label:'Cargue',sortValue:r=>r.completed?1:0,render:r=><span className={'status-badge '+(r.completed?'on':'pending')}>{r.completed?'100% completo':'Pendiente'}</span>},
+            {key:'observations',label:'Observaciones',sortValue:r=>r.grade?.observations||'',render:r=>r.grade?.observations||'—'},
+            ...(canEdit?[{key:'action',label:'Acción',sortable:false,render:r=><button type="button" className="refresh" onClick={()=>openGrade(r)}>Editar notas</button>}]:[])
+          ]}
+        />
       </div>
     </section>
 
