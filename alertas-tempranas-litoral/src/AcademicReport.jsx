@@ -49,6 +49,7 @@ export default function AcademicReport({rows=[],filters={}}){
   const [view,setView]=useState('resumen')
   const [search,setSearch]=useState('')
   const [selectedStudent,setSelectedStudent]=useState(null)
+  const [lossCountFilter,setLossCountFilter]=useState(null)
 
   const finalRows=useMemo(()=>rows.filter(r=>r.esResultadoFinal&&r.notaFinalValida),[rows])
   const lostRows=useMemo(()=>finalRows.filter(r=>r.perdidoFinal),[finalRows])
@@ -139,6 +140,16 @@ export default function AcademicReport({rows=[],filters={}}){
     })).filter(g=>g.perdidas>0).sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
   },[finalRows])
 
+  const filteredStudentSummaryRows=useMemo(()=>{
+    if(lossCountFilter===null)return studentSummaryRows
+    return studentSummaryRows.filter(r=>r.perdidas===lossCountFilter)
+  },[studentSummaryRows,lossCountFilter])
+
+  function openLossCountStudents(count){
+    setLossCountFilter(count)
+    setView('programas')
+  }
+
   const selectedStudentRows=useMemo(()=>{
     if(!selectedStudent)return []
     return finalRows
@@ -227,7 +238,7 @@ export default function AcademicReport({rows=[],filters={}}){
         <div className="section-head"><div><h2>Estudiantes por número de asignaturas perdidas</h2><p className="muted">Distribución de estudiantes únicos según la cantidad de asignaturas perdidas definitivamente.</p></div></div>
         <ReportTable columns={[
           {key:'lostCount',label:'Asignaturas perdidas',numeric:true},
-          {key:'students',label:'Número de estudiantes',numeric:true,render:r=><span className="pill red">{r.students}</span>}
+          {key:'students',label:'Número de estudiantes',numeric:true,render:r=><button type="button" className="count-link-btn" title={`Ver estudiantes con ${r.lostCount} asignaturas perdidas`} onClick={()=>openLossCountStudents(r.lostCount)}><span className="pill red">{r.students}</span></button>}
         ]} rows={lossCountDistribution}/>
       </section>
 
@@ -244,7 +255,13 @@ export default function AcademicReport({rows=[],filters={}}){
 
     {view==='programas'&&<>
       <section className="card page-card" style={{marginBottom:18}}>
-        <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
+        <div className="section-head">
+          <div>
+            <h2>{lossCountFilter===null?'Estudiantes con pérdidas':`Estudiantes con ${lossCountFilter} asignatura${lossCountFilter===1?'':'s'} perdida${lossCountFilter===1?'':'s'}`}</h2>
+            <p className="muted">{lossCountFilter===null?'Asignaturas matriculadas frente a asignaturas perdidas definitivamente':`Listado filtrado desde el resumen académico · ${filteredStudentSummaryRows.length} estudiantes`}</p>
+          </div>
+          {lossCountFilter!==null&&<button type="button" className="refresh" onClick={()=>setLossCountFilter(null)}>Ver todos</button>}
+        </div>
         <ReportTable columns={[
           {key:'estudiante',label:'Estudiante'},
           {key:'documento',label:'Identificación'},
@@ -254,7 +271,7 @@ export default function AcademicReport({rows=[],filters={}}){
           {key:'perdidas',label:'Asignaturas perdidas',numeric:true,render:r=><span className="pill red">{r.perdidas}</span>},
           {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>},
           {key:'detalle',label:'Vista detallada',sortable:false,render:r=><button type="button" className="detail-eye-btn" title="Ver detalle del estudiante" onClick={()=>setSelectedStudent(r)}><Eye size={18}/></button>}
-        ]} rows={studentSummaryRows}/>
+        ]} rows={filteredStudentSummaryRows}/>
       </section>
 
       <div className="two-col">
