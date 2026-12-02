@@ -1019,7 +1019,7 @@ function Dashboard({profile}){
           <div className="card stat"><span>Estudiantes</span><strong>{totalStudents.size}</strong><small>estudiantes únicos en el filtro actual</small></div>
           <div className="card stat risk"><span>Perdieron asignaturas</span><strong>{riskStudents.size}</strong><small>{uniqueStudents.size?Math.round(riskStudents.size/uniqueStudents.size*100):0}% de estudiantes con resultado final</small></div>
           <div className="card stat"><span>Programas</span><strong>{programs.size}</strong><small>en el filtro actual</small></div>
-          <div className="card stat"><span>Registros</span><strong>{reportable.length}</strong><small>{filtered.length-reportable.length} sin evaluación reportada</small></div>
+          <div className="card stat"><span>Registros definitivos</span><strong>{currentCompleteRows.length}</strong><small>{pendingNotesRows.length} notas pendientes actuales</small></div>
         </div>
         <div className="analytics-grid">
           <section className="card page-card analytics-card">
