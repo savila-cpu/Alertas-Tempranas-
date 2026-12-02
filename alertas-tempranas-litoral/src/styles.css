@@ -188,7 +188,7 @@ tbody tr:hover{background:#faf8ff}
 /* Ficha académica del estudiante */
 .student-link{border:0;background:transparent;padding:0;color:#553783;font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .student-link:hover{color:#E6196B}
-.academic-modal-backdrop{position:fixed;inset:0;background:rgba(55,54,54,.35);display:flex;align-items:center;justify-content:center;padding:24px;z-index:1000}
+.academic-modal-backdrop{position:fixed;inset:0;background:rgba(55,54,54,.40);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px;z-index:1000}
 .academic-modal{width:min(1100px,96vw);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(55,54,54,.24)}
 .academic-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;border-bottom:1px solid #eee8f5;padding-bottom:14px}
 .academic-modal-head h2{margin:0;color:#373636}
