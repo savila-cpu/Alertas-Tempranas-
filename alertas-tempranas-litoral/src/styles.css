@@ -202,3 +202,8 @@ tbody tr:hover{background:#faf8ff}
 
 .detail-eye-btn{border:0;background:transparent;color:#553783;display:inline-flex;align-items:center;justify-content:center;padding:4px;cursor:pointer;border-radius:6px}
 .detail-eye-btn:hover{background:#f0ebf8;color:#E6196B}
+
+
+.count-link-btn{border:0;background:transparent;padding:0;cursor:pointer}
+.count-link-btn .pill{transition:transform .15s ease,box-shadow .15s ease}
+.count-link-btn:hover .pill{transform:translateY(-1px);box-shadow:0 3px 8px rgba(85,55,131,.18)}
