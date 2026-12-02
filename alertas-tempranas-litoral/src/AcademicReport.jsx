@@ -1,0 +1,199 @@
+import React, { useMemo, useState } from 'react'
+import { FileDown } from 'lucide-react'
+
+const studentKey=r=>String(r.documento||r.estudiante||'').trim()
+const cleanProgram=v=>String(v||'Sin programa').replace(/^\d+\s*-\s*/,'').trim()
+const cleanSubject=v=>String(v||'Sin asignatura').trim()
+
+function groupBy(rows,keyFn){
+  const m=new Map()
+  for(const r of rows){
+    const key=keyFn(r)
+    if(!m.has(key))m.set(key,[])
+    m.get(key).push(r)
+  }
+  return m
+}
+
+function pct(n,d){ return d?Math.round(n/d*100):0 }
+
+function MiniBarList({rows,labelKey='name',valueKey='lostStudents',suffix=''}) {
+  const max=Math.max(1,...rows.map(r=>Number(r[valueKey]||0)))
+  return <div className="bar-chart">
+    {rows.length===0?<p className="muted">No hay información para los filtros seleccionados.</p>:rows.map((r,i)=>
+      <div className="bar-chart-row" key={String(r[labelKey])}>
+        <div className="bar-label" title={r[labelKey]}>{r[labelKey]}</div>
+        <div className="bar-track"><div className="bar-fill" style={{width:`${Number(r[valueKey]||0)/max*100}%`}}/></div>
+        <strong>{r[valueKey]}{suffix}</strong>
+      </div>
+    )}
+  </div>
+}
+
+function ReportTable({columns,rows,empty='No hay información para mostrar.'}) {
+  return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>
+    {rows.length===0?<tr><td colSpan={columns.length} className="empty">{empty}</td></tr>:rows.map((r,i)=><tr key={r._key||i}>{columns.map(c=><td key={c.key}>{c.render?c.render(r):r[c.key]}</td>)}</tr>)}
+  </tbody></table></div>
+}
+
+export default function AcademicReport({rows=[],filters={}}){
+  const [view,setView]=useState('resumen')
+  const [search,setSearch]=useState('')
+
+  const finalRows=useMemo(()=>rows.filter(r=>r.esResultadoFinal&&r.notaFinalValida),[rows])
+  const lostRows=useMemo(()=>finalRows.filter(r=>r.perdidoFinal),[finalRows])
+
+  const students=useMemo(()=>new Set(finalRows.map(studentKey).filter(Boolean)),[finalRows])
+  const lostStudents=useMemo(()=>new Set(lostRows.map(studentKey).filter(Boolean)),[lostRows])
+  const lostSubjects=lostRows.length
+  const programsWithLoss=useMemo(()=>new Set(lostRows.map(r=>r.programa).filter(Boolean)),[lostRows])
+
+  const programRows=useMemo(()=>{
+    return [...groupBy(finalRows,r=>r.programa||'Sin programa')].map(([name,rs])=>{
+      const s=new Set(rs.map(studentKey).filter(Boolean))
+      const lost=rs.filter(r=>r.perdidoFinal)
+      const ls=new Set(lost.map(studentKey).filter(Boolean))
+      return {name:cleanProgram(name),students:s.size,lostStudents:ls.size,lostSubjects:lost.length,pct:pct(ls.size,s.size)}
+    }).filter(r=>r.lostStudents>0).sort((a,b)=>b.lostStudents-a.lostStudents||b.lostSubjects-a.lostSubjects)
+  },[finalRows])
+
+  const teacherRows=useMemo(()=>{
+    return [...groupBy(finalRows,r=>r.docente||'Sin docente')].map(([name,rs])=>{
+      const s=new Set(rs.map(studentKey).filter(Boolean))
+      const lost=rs.filter(r=>r.perdidoFinal)
+      const ls=new Set(lost.map(studentKey).filter(Boolean))
+      return {name,students:s.size,lostStudents:ls.size,lostSubjects:lost.length,pct:pct(ls.size,s.size)}
+    }).filter(r=>r.lostStudents>0).sort((a,b)=>b.lostStudents-a.lostStudents||b.lostSubjects-a.lostSubjects)
+  },[finalRows])
+
+  const modalityRows=useMemo(()=>{
+    return [...groupBy(finalRows,r=>r.modalidad||'Sin modalidad')].map(([name,rs])=>{
+      const s=new Set(rs.map(studentKey).filter(Boolean))
+      const lost=rs.filter(r=>r.perdidoFinal)
+      const ls=new Set(lost.map(studentKey).filter(Boolean))
+      return {name,students:s.size,lostStudents:ls.size,lostSubjects:lost.length,pct:pct(ls.size,s.size)}
+    }).sort((a,b)=>b.lostStudents-a.lostStudents)
+  },[finalRows])
+
+  const subjectRows=useMemo(()=>{
+    return [...groupBy(finalRows,r=>cleanSubject(r.asignatura))].map(([name,rs])=>{
+      const s=new Set(rs.map(studentKey).filter(Boolean))
+      const lost=rs.filter(r=>r.perdidoFinal)
+      const ls=new Set(lost.map(studentKey).filter(Boolean))
+      return {name,students:s.size,lostStudents:ls.size,lostSubjects:lost.length,pct:pct(ls.size,s.size)}
+    }).filter(r=>r.lostStudents>0).sort((a,b)=>b.lostStudents-a.lostStudents||b.pct-a.pct)
+  },[finalRows])
+
+  const detailRows=useMemo(()=>lostRows.map(r=>({
+    _key:[r.documento,r.programa,r.asignatura,r.bloque,r.corte].join('|'),
+    estudiante:r.estudiante,
+    documento:r.documento,
+    programa:cleanProgram(r.programa),
+    modalidad:r.modalidad,
+    bloque:r.modalidad?.toLowerCase().includes('virtual')?(r.bloque||'—'):'—',
+    asignatura:r.asignatura,
+    docente:r.docente,
+    nota:Number(r.promedio||0).toFixed(2),
+    estado:'Perdió'
+  })).filter(r=>{
+    const q=search.trim().toLowerCase()
+    if(!q)return true
+    return [r.estudiante,r.documento,r.programa,r.modalidad,r.asignatura,r.docente].some(v=>String(v||'').toLowerCase().includes(q))
+  }).sort((a,b)=>a.estudiante.localeCompare(b.estudiante,'es')||a.asignatura.localeCompare(b.asignatura,'es')),[lostRows,search])
+
+  function downloadDetail(){
+    const headers=['Estudiante','Identificación','Programa','Modalidad','Bloque','Asignatura','Docente','Nota definitiva','Estado']
+    const data=detailRows.map(r=>[r.estudiante,r.documento,r.programa,r.modalidad,r.bloque,r.asignatura,r.docente,r.nota,r.estado])
+    const csv=[headers,...data].map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n')
+    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='informe-academico-perdidas.csv';a.click();URL.revokeObjectURL(a.href)
+  }
+
+  const periodLabel=filters.periodo||'Todos'
+
+  return <section>
+    <div className="page-title"><div><h1>Informe Académico</h1><p>Resultados definitivos y pérdidas académicas · Periodo {periodLabel}</p></div></div>
+
+    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:18}}>
+      {[['resumen','Resumen académico'],['programas','Programas y docentes'],['detalle','Detalle de estudiantes']].map(([id,label])=>
+        <button key={id} className={view===id?'primary inline':'refresh'} onClick={()=>setView(id)}>{label}</button>
+      )}
+    </div>
+
+    {view==='resumen'&&<>
+      <div className="stats">
+        <div className="card stat"><span>Estudiantes evaluados</span><strong>{students.size}</strong><small>con resultado final válido</small></div>
+        <div className="card stat risk"><span>Estudiantes con pérdidas</span><strong>{lostStudents.size}</strong><small>{pct(lostStudents.size,students.size)}% de los evaluados</small></div>
+        <div className="card stat"><span>Asignaturas perdidas</span><strong>{lostSubjects}</strong><small>registros definitivos con nota menor a 3,0</small></div>
+        <div className="card stat"><span>Programas con pérdidas</span><strong>{programsWithLoss.size}</strong><small>en el filtro actual</small></div>
+      </div>
+
+      <div className="analytics-grid">
+        <section className="card page-card analytics-card">
+          <div className="section-head"><div><h2>Programas con más pérdidas</h2><p className="muted">Estudiantes únicos con al menos una asignatura perdida</p></div></div>
+          <MiniBarList rows={programRows.slice(0,6)}/>
+        </section>
+        <section className="card page-card analytics-card">
+          <div className="section-head"><div><h2>Pérdidas por modalidad</h2><p className="muted">Comparativo de estudiantes con pérdida definitiva</p></div></div>
+          <ReportTable columns={[
+            {key:'name',label:'Modalidad'},
+            {key:'students',label:'Evaluados'},
+            {key:'lostStudents',label:'Con pérdidas'},
+            {key:'lostSubjects',label:'Asignaturas perdidas'},
+            {key:'pct',label:'% con pérdidas',render:r=><b>{r.pct}%</b>}
+          ]} rows={modalityRows}/>
+        </section>
+        <section className="card page-card analytics-card">
+          <div className="section-head"><div><h2>Asignaturas con más pérdidas</h2><p className="muted">Top 6 por estudiantes que reprobaron</p></div></div>
+          <MiniBarList rows={subjectRows.slice(0,6)}/>
+        </section>
+        <section className="card page-card analytics-card">
+          <div className="section-head"><div><h2>Docentes con más pérdidas registradas</h2><p className="muted">Contexto académico según resultados definitivos de sus asignaturas</p></div></div>
+          <MiniBarList rows={teacherRows.slice(0,6)}/>
+        </section>
+      </div>
+
+      <section className="card page-card" style={{marginTop:18}}>
+        <div className="section-head"><div><h2>Hallazgos académicos</h2><p className="muted">Lectura rápida del filtro actual</p></div></div>
+        <div className="source-grid">
+          <div><span>Incidencia general</span><b>{pct(lostStudents.size,students.size)}% de estudiantes con al menos una pérdida</b></div>
+          <div><span>Programa con más pérdidas</span><b>{programRows[0]?programRows[0].name:'Sin pérdidas'}</b></div>
+          <div><span>Asignatura con más pérdidas</span><b>{subjectRows[0]?subjectRows[0].name:'Sin pérdidas'}</b></div>
+          <div><span>Modalidad con más estudiantes con pérdidas</span><b>{modalityRows[0]?modalityRows[0].name:'Sin información'}</b></div>
+        </div>
+      </section>
+    </>}
+
+    {view==='programas'&&<div className="two-col">
+      <section className="card page-card">
+        <div className="section-head"><div><h2>Programas</h2><p className="muted">Ordenados por estudiantes con pérdidas</p></div></div>
+        <ReportTable columns={[
+          {key:'name',label:'Programa'},{key:'students',label:'Evaluados'},{key:'lostStudents',label:'Estudiantes con pérdidas'},
+          {key:'lostSubjects',label:'Asignaturas perdidas'},{key:'pct',label:'% con pérdidas',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+        ]} rows={programRows}/>
+      </section>
+      <section className="card page-card">
+        <div className="section-head"><div><h2>Docentes</h2><p className="muted">Resultados asociados a sus asignaturas calificadas</p></div></div>
+        <ReportTable columns={[
+          {key:'name',label:'Docente'},{key:'students',label:'Estudiantes evaluados'},{key:'lostStudents',label:'Con pérdidas'},
+          {key:'lostSubjects',label:'Asignaturas perdidas'},{key:'pct',label:'% con pérdidas',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+        ]} rows={teacherRows}/>
+      </section>
+    </div>}
+
+    {view==='detalle'&&<section className="card page-card">
+      <div className="section-head"><div><h2>Detalle de estudiantes con pérdidas</h2><p className="muted">Una fila por asignatura perdida definitivamente</p></div>
+        <button className="refresh" onClick={downloadDetail}><FileDown size={16}/>Descargar CSV</button>
+      </div>
+      <div style={{marginBottom:16}}>
+        <input type="search" placeholder="Buscar estudiante, identificación, programa, asignatura o docente" value={search} onChange={e=>setSearch(e.target.value)} style={{width:'100%',maxWidth:560,padding:'11px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
+      </div>
+      <p className="muted">{detailRows.length} asignaturas perdidas en el listado</p>
+      <ReportTable columns={[
+        {key:'estudiante',label:'Estudiante'},{key:'documento',label:'Identificación'},{key:'programa',label:'Programa'},
+        {key:'modalidad',label:'Modalidad'},{key:'bloque',label:'Bloque'},{key:'asignatura',label:'Asignatura'},
+        {key:'docente',label:'Docente'},{key:'nota',label:'Nota definitiva',render:r=><span className="pill red">{r.nota}</span>},{key:'estado',label:'Estado'}
+      ]} rows={detailRows}/>
+    </section>}
+  </section>
+}
