@@ -5,6 +5,7 @@ import SortableTable from './SortableTable'
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
 const cleanProgram=v=>String(v||'Sin programa').replace(/^\d+\s*-\s*/,'').trim()
 const cleanSubject=v=>String(v||'Sin asignatura').trim()
+const unifiedSubject=r=>String(r?.asignaturaUnificada||cleanSubject(r?.asignatura)).trim()
 
 function groupBy(rows,keyFn){
   const m=new Map()
@@ -107,7 +108,7 @@ export default function AcademicReport({rows=[],filters={}}){
   },[finalRows])
 
   const subjectRows=useMemo(()=>{
-    return [...groupBy(finalRows,r=>cleanSubject(r.asignatura))].map(([name,rs])=>{
+    return [...groupBy(finalRows,r=>unifiedSubject(r))].map(([name,rs])=>{
       const s=new Set(rs.map(studentKey).filter(Boolean))
       const lost=rs.filter(r=>r.perdidoFinal)
       const ls=new Set(lost.map(studentKey).filter(Boolean))
@@ -139,7 +140,7 @@ export default function AcademicReport({rows=[],filters={}}){
 
       // Una asignatura se identifica por código y bloque cuando aplique.
       // No se separa por programa para no duplicar al estudiante en el consolidado.
-      const subjectKey=[r.codigoAsignatura||cleanSubject(r.asignatura).toLowerCase(),r.bloque||''].join('|')
+      const subjectKey=[r.codigoAsignatura||unifiedSubject(r).toLowerCase(),r.bloque||''].join('|')
       g.matriculadas.add(subjectKey)
       if(r.perdidoFinal)g.perdidas.add(subjectKey)
     }
@@ -180,7 +181,8 @@ export default function AcademicReport({rows=[],filters={}}){
       .filter(r=>studentKey(r)===selectedStudent.documento)
       .map(r=>({
         _key:[r.documento,r.asignatura,r.bloque,r.corte].join('|'),
-        asignatura:r.asignatura,
+        asignatura:unifiedSubject(r),
+        asignaturaOriginal:r.asignatura,
         docente:r.docente,
         bloque:r.modalidad?.toLowerCase().includes('virtual')?(r.bloque||'—'):'—',
         nota:Number(r.promedio||0).toFixed(2),
@@ -196,7 +198,8 @@ export default function AcademicReport({rows=[],filters={}}){
     programa:cleanProgram(r.programa),
     modalidad:r.modalidad,
     bloque:r.modalidad?.toLowerCase().includes('virtual')?(r.bloque||'—'):'—',
-    asignatura:r.asignatura,
+    asignatura:unifiedSubject(r),
+    asignaturaOriginal:r.asignatura,
     docente:r.docente,
     nota:Number(r.promedio||0).toFixed(2),
     estado:'Perdió'
