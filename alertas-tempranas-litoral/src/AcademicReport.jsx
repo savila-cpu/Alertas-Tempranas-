@@ -138,9 +138,9 @@ export default function AcademicReport({rows=[],filters={}}){
       g.programas.add(cleanProgram(r.programa))
       g.modalidades.add(r.modalidad||'Sin modalidad')
 
-      // Una asignatura se identifica por código y bloque cuando aplique.
-      // No se separa por programa para no duplicar al estudiante en el consolidado.
-      const subjectKey=[r.codigoAsignatura||unifiedSubject(r).toLowerCase(),r.bloque||''].join('|')
+      // Para el consolidado académico se usa el nombre unificado, no el código
+      // original, porque materias equivalentes pueden tener códigos diferentes.
+      const subjectKey=[unifiedSubject(r).toLowerCase(),r.bloque||''].join('|')
       g.matriculadas.add(subjectKey)
       if(r.perdidoFinal)g.perdidas.add(subjectKey)
     }
