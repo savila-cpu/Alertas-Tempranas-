@@ -918,7 +918,7 @@ function Dashboard({profile}){
   const academicProgressKey=r=>[
     String(r.documento||r.estudiante||'').trim(),
     String(r.programa||'').trim(),
-    normalize(r.asignatura||''),
+    normalize(r.asignaturaUnificada||subjectGroupName(r.asignatura)||''),
     normalize(r.modalidad||''),
     String(r.bloque||'').trim()
   ].join('||')
@@ -967,7 +967,7 @@ function Dashboard({profile}){
     if(pendingTeacher && String(r.docente||'').trim()!==pendingTeacher)return false
     const query=normalize(pendingNotesSearch)
     if(!query)return true
-    return [r.estudiante,r.documento,r.programa,r.asignatura,r.docente]
+    return [r.estudiante,r.documento,r.programa,r.asignaturaUnificada||subjectGroupName(r.asignatura),r.asignatura,r.docente]
       .some(v=>normalize(v).includes(query))
   })
 
@@ -983,7 +983,7 @@ function Dashboard({profile}){
   function downloadPendingNotes(){
     const headers=['Estudiante','Identificación','Programa','Modalidad','Bloque','Corte','Asignatura','Docente','% cargado','% esperado','% faltante','Promedio evaluación']
     const lines=[headers,...visiblePendingNotesRows.map(r=>[
-      r.estudiante,r.documento,r.programa,r.modalidad,r.bloque,r.corte,r.asignatura,r.docente,
+      r.estudiante,r.documento,r.programa,r.modalidad,r.bloque,r.corte,r.asignaturaUnificada||subjectGroupName(r.asignatura),r.docente,
       r.porcentaje,r.porcentajeEsperado,r.porcentajeFaltante,r.promedio
     ])]
     const csv=lines.map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n')
@@ -998,7 +998,7 @@ function Dashboard({profile}){
   const bienestarRows=Object.values(filtered.reduce((acc,r)=>{
     const key=r.documento||r.estudiante||`${r.programa}-${r.asignatura}`
     if(!acc[key]) acc[key]={...r,subjects:new Set(),teachers:new Set()}
-    if(r.asignatura) acc[key].subjects.add(r.asignatura)
+    if(r.asignatura) acc[key].subjects.add(r.asignaturaUnificada||subjectGroupName(r.asignatura))
     if(r.docente) acc[key].teachers.add(r.docente)
     return acc
   },{})).map(r=>({...r,asignaturas:[...r.subjects].join(', '),docentes:[...r.teachers].join(', '),estadoBienestar:followups[followupKey(r)]?.estado||r.estadoBienestar||'Sin seguimiento',observaciones:followups[followupKey(r)]?.observaciones||r.observaciones||'',observacionDocente:teacherObservations[followupKey(r)]?.observations||''}))
@@ -1226,7 +1226,7 @@ function Dashboard({profile}){
           <div style={{display:'flex',gap:14,alignItems:'end',marginBottom:18,flexWrap:'wrap'}}>
             <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Ordenar por
               <select value={teacherSort} onChange={e=>setTeacherSort(e.target.value)}>
-                <option value="riesgo_desc">Mayor a menor estudiantes en riesgo</option>
+                <option value="riesgo_desc">Mayor a menor estudiantes con pérdidas</option>
                 <option value="alfabetico">Orden alfabético</option>
               </select>
             </label>
@@ -1249,7 +1249,7 @@ function Dashboard({profile}){
             </select>
           </label>
         </div>
-        <SimpleTable columns={[{key:'name',label:'Asignatura agrupada'},{key:'variants',label:'Denominaciones incluidas'},{key:'students',label:'Estudiantes matriculados'},{key:'riskStudents',label:'Estudiantes en riesgo'},{key:'pct',label:'% estudiantes en riesgo'}]} rows={sortedSubjectRows}/>
+        <SimpleTable columns={[{key:'name',label:'Asignatura unificada'},{key:'variants',label:'Denominaciones incluidas'},{key:'students',label:'Estudiantes evaluados'},{key:'riskStudents',label:'Estudiantes con pérdidas'},{key:'pct',label:'% con pérdidas'}]} rows={sortedSubjectRows}/>
       </section>}
 
       {tab==='notas-pendientes'&&<section className="card page-card">
@@ -1293,7 +1293,7 @@ function Dashboard({profile}){
           {key:'modalidad',label:'Modalidad'},
           {key:'bloque',label:'Bloque',render:r=>r.bloque||'—'},
           {key:'corte',label:'Corte',render:r=>r.corte||'—'},
-          {key:'asignatura',label:'Asignatura'},
+          {key:'asignaturaUnificada',label:'Asignatura',render:r=>r.asignaturaUnificada||subjectGroupName(r.asignatura)},
           {key:'porcentaje',label:'% cargado',render:r=><span className={r.porcentaje===0?'pill red':'pill'}>{r.porcentaje}%</span>},
           {key:'porcentajeEsperado',label:'% esperado',render:r=>`${r.porcentajeEsperado}%`},
           {key:'porcentajeFaltante',label:'% faltante',render:r=><span className="pill red">{r.porcentajeFaltante}%</span>},
