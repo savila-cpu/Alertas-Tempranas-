@@ -456,27 +456,38 @@ function AdminUsers(){
         {bulkRows.length>0&&<button type="button" className="ghost small" onClick={()=>{setBulkRows([]);setBulkMsg('');setBulkResults([])}} disabled={bulkBusy}>Cancelar</button>}
       </div>
       {bulkRows.length>0&&<div style={{overflowX:'auto'}}>
-        <table className="data-table"><thead><tr><th>Nombre</th><th>Correo</th><th>Docente vinculado</th></tr></thead>
-        <tbody>{bulkRows.slice(0,20).map((u,i)=><tr key={i}><td>{u.name||'—'}</td><td>{u.email||'—'}</td><td>{u.teacherName||'—'}</td></tr>)}</tbody></table>
+        <SortableTable className="data-table" rows={bulkRows.slice(0,20)} columns={[
+          {key:'name',label:'Nombre'},
+          {key:'email',label:'Correo'},
+          {key:'teacherName',label:'Docente vinculado'}
+        ]}/>
         {bulkRows.length>20&&<p className="muted">Vista previa de 20 de {bulkRows.length} registros.</p>}
       </div>}
       {bulkMsg&&<p className="notice">{bulkMsg}</p>}
       {bulkResults.length>0&&<div style={{overflowX:'auto',marginTop:12}}>
-        <table className="data-table"><thead><tr><th>Correo</th><th>Resultado</th><th>Detalle</th></tr></thead>
-        <tbody>{bulkResults.map((r,i)=><tr key={i}><td>{r.email||'—'}</td><td><span className={'status-badge '+(r.ok?'on':'off')}>{r.ok?'Creado':'Novedad'}</span></td><td>{r.ok?'Invitación enviada':r.error||'Sin detalle'}</td></tr>)}</tbody></table>
+        <SortableTable className="data-table" rows={bulkResults} columns={[
+          {key:'email',label:'Correo'},
+          {key:'ok',label:'Resultado',sortValue:r=>r.ok?1:0,render:r=><span className={'status-badge '+(r.ok?'on':'off')}>{r.ok?'Creado':'Novedad'}</span>},
+          {key:'detail',label:'Detalle',sortValue:r=>r.ok?'Invitación enviada':(r.error||'Sin detalle'),render:r=>r.ok?'Invitación enviada':r.error||'Sin detalle'}
+        ]}/>
       </div>}
     </section>
     <section className="card page-card">
       <div className="section-head"><div><h2>Usuarios registrados</h2><p className="muted">Administra roles y accesos sin entrar a Supabase.</p></div><button className="refresh" onClick={loadUsers} disabled={loading}><RefreshCw size={16}/>{loading?'Actualizando…':'Actualizar'}</button></div>
       <div style={{overflowX:'auto'}}>
-        <table className="data-table"><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead>
-        <tbody>{users.map(u=><tr key={u.id}>
-          <td><strong>{u.full_name||'Sin nombre'}</strong><div className="muted user-email">{u.email}</div></td>
-          <td><select className="role-select" value={u.role} disabled={actionBusy===u.id+'role'} onChange={e=>changeRole(u.id,e.target.value)}><option value="viewer">Consulta</option><option value="docente">Docente</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></select></td>
-          <td><span className={'status-badge '+status(u).cls}>{status(u).label}</span></td>
-          <td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-CO'):'—'}</td>
-          <td><div className="user-actions"><button className="ghost small" disabled={actionBusy===u.id+'reset'} onClick={()=>resetAccess(u)}>Restablecer acceso</button><button className={'ghost small '+(u.disabled?'success-action':'danger-action')} disabled={actionBusy===u.id+'access'} onClick={()=>toggleAccess(u)}>{u.disabled?'Reactivar':'Desactivar'}</button></div></td>
-        </tr>)}{!loading&&users.length===0&&<tr><td colSpan="5" className="muted">No hay usuarios registrados.</td></tr>}</tbody></table>
+        <SortableTable
+          className="data-table"
+          rows={users}
+          rowKey={u=>u.id}
+          empty={loading?'Cargando usuarios…':'No hay usuarios registrados.'}
+          columns={[
+            {key:'full_name',label:'Usuario',sortValue:u=>u.full_name||u.email||'',render:u=><><strong>{u.full_name||'Sin nombre'}</strong><div className="muted user-email">{u.email}</div></>},
+            {key:'role',label:'Rol',render:u=><select className="role-select" value={u.role} disabled={actionBusy===u.id+'role'} onChange={e=>changeRole(u.id,e.target.value)}><option value="viewer">Consulta</option><option value="docente">Docente</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></select>},
+            {key:'status',label:'Estado',sortValue:u=>status(u).label,render:u=><span className={'status-badge '+status(u).cls}>{status(u).label}</span>},
+            {key:'last_sign_in_at',label:'Último ingreso',sortValue:u=>u.last_sign_in_at||'',render:u=>u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-CO'):'—'},
+            {key:'actions',label:'Acciones',sortable:false,render:u=><div className="user-actions"><button className="ghost small" disabled={actionBusy===u.id+'reset'} onClick={()=>resetAccess(u)}>Restablecer acceso</button><button className={'ghost small '+(u.disabled?'success-action':'danger-action')} disabled={actionBusy===u.id+'access'} onClick={()=>toggleAccess(u)}>{u.disabled?'Reactivar':'Desactivar'}</button></div>}
+          ]}
+        />
       </div>
     </section>
   </div>
