@@ -162,3 +162,14 @@ tbody tr:hover{background:#faf8ff}
 .etdh-load-note{display:flex;align-items:flex-start;gap:9px;background:#f5f1fd;border-radius:10px;padding:11px 12px;margin-bottom:14px;color:#5e526d;font-size:13px}
 @media(max-width:1100px){.etdh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.etdh-student-form{grid-template-columns:repeat(2,minmax(0,1fr))}.etdh-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.etdh-filters{grid-template-columns:1fr 1fr}.etdh-search{grid-column:1/-1}}
 @media(max-width:650px){.etdh-banner{align-items:flex-start;flex-direction:column}.etdh-stats,.etdh-student-form,.etdh-grade-grid,.etdh-filters{grid-template-columns:1fr}.etdh-search{grid-column:auto}}
+
+
+/* Encabezados ordenables estilo Excel */
+.sortable-th{padding:0!important;transition:background .18s ease,color .18s ease}
+.sortable-th.active-sort{background:#eee8ff!important;color:#4e3b8f!important}
+.sort-header{width:100%;min-height:42px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-transform:inherit;letter-spacing:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;text-align:left}
+.sort-header:hover{background:#f3f0fb}
+.sort-header:disabled{cursor:default}
+.sort-header:disabled:hover{background:transparent}
+.sort-arrow{font-size:13px;line-height:1;color:#9a91ad;min-width:14px;text-align:center}
+.active-sort .sort-arrow{color:#563fa5;font-weight:800}
