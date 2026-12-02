@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
-import { FileDown, Filter } from 'lucide-react'
+import { FileDown } from 'lucide-react'
+import SortableTable from './SortableTable'
 
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
 const cleanProgram=v=>String(v||'Sin programa').replace(/^\d+\s*-\s*/,'').trim()
@@ -31,53 +32,7 @@ function MiniBarList({rows,labelKey='name',valueKey='lostStudents',suffix=''}) {
 }
 
 function ReportTable({columns,rows,empty='No hay información para mostrar.'}) {
-  const [sort,setSort]=useState({key:'',dir:''})
-  const [open,setOpen]=useState('')
-
-  const sorted=useMemo(()=>{
-    if(!sort.key||!sort.dir)return rows
-    const col=columns.find(c=>c.key===sort.key)
-    return [...rows].sort((a,b)=>{
-      const av=a[sort.key], bv=b[sort.key]
-      const numeric=col?.numeric || (typeof av==='number'&&typeof bv==='number')
-      let result=0
-      if(numeric){
-        result=Number(av||0)-Number(bv||0)
-      }else{
-        result=String(av??'').localeCompare(String(bv??''),'es',{numeric:true,sensitivity:'base'})
-      }
-      return sort.dir==='asc'?result:-result
-    })
-  },[rows,columns,sort])
-
-  function choose(key,dir){
-    setSort({key,dir})
-    setOpen('')
-  }
-
-  return <div className="table-wrap" style={{overflow:'visible'}}>
-    <table><thead><tr>{columns.map(col=><th key={col.key} style={{position:'relative'}}>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
-        <span>{col.label}</span>
-        <button type="button" title={'Ordenar '+col.label} onClick={()=>setOpen(open===col.key?'':col.key)}
-          style={{border:'1px solid #d7d1e4',background:sort.key===col.key?'#eee9fb':'#fff',borderRadius:5,padding:'3px 4px',display:'inline-flex',cursor:'pointer'}}>
-          <Filter size={13}/>
-        </button>
-      </div>
-      {open===col.key&&<div style={{position:'absolute',right:6,top:'calc(100% - 2px)',zIndex:30,minWidth:190,background:'#fff',border:'1px solid #cfc7df',boxShadow:'0 8px 24px rgba(44,32,82,.16)',borderRadius:7,padding:6,textAlign:'left'}}>
-        <button type="button" onClick={()=>choose(col.key,'asc')} style={{display:'block',width:'100%',padding:'8px 10px',border:0,background:'transparent',textAlign:'left',cursor:'pointer'}}>
-          {col.numeric?'Ordenar de menor a mayor':'Ordenar de A a Z'}
-        </button>
-        <button type="button" onClick={()=>choose(col.key,'desc')} style={{display:'block',width:'100%',padding:'8px 10px',border:0,background:'transparent',textAlign:'left',cursor:'pointer'}}>
-          {col.numeric?'Ordenar de mayor a menor':'Ordenar de Z a A'}
-        </button>
-        {sort.key===col.key&&<button type="button" onClick={()=>{setSort({key:'',dir:''});setOpen('')}} style={{display:'block',width:'100%',padding:'8px 10px',border:0,borderTop:'1px solid #eee9f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
-          Quitar orden
-        </button>}
-      </div>}
-    </th>)}</tr></thead><tbody>
-    {sorted.length===0?<tr><td colSpan={columns.length} className="empty">{empty}</td></tr>:sorted.map((r,i)=><tr key={r._key||i}>{columns.map(col=><td key={col.key}>{col.render?col.render(r):r[col.key]}</td>)}</tr>)}
-  </tbody></table></div>
+  return <SortableTable columns={columns} rows={rows} empty={empty}/>
 }
 
 export default function AcademicReport({rows=[],filters={}}){
