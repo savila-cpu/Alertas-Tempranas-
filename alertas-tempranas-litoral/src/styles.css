@@ -173,3 +173,13 @@ tbody tr:hover{background:#faf8ff}
 .sort-header:disabled:hover{background:transparent}
 .sort-arrow{font-size:13px;line-height:1;color:#9a91ad;min-width:14px;text-align:center}
 .active-sort .sort-arrow{color:#563fa5;font-weight:800}
+
+
+/* Severidad porcentual de pérdidas académicas */
+.academic-loss-bar{grid-template-columns:minmax(120px,220px) minmax(80px,1fr) 76px}
+.academic-loss-bar strong{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;white-space:nowrap}
+.academic-loss-bar strong small{font-size:10px;font-weight:700;color:#7f768f}
+.bar-fill.severity-low{background:#76b86b}
+.bar-fill.severity-medium{background:#e5c84c}
+.bar-fill.severity-high{background:#ee9b55}
+.bar-fill.severity-critical{background:#d96b6b}
