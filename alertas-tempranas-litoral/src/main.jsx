@@ -186,10 +186,14 @@ function normalizeRecord(row){
   let enRiesgo=false
   let enRiesgoAcumulado=false
   let evaluacionCorteCompleta=false
+  let esResultadoFinal=false
+  let notaFinalValida=false
+  let perdidoFinal=false
 
   return {
     ...row, estudiante, documento, programa, snies, docente, asignatura, codigoAsignatura, codigoCurso,
     modalidad, bloque, corte, periodo, porcentaje, promedio, minimoEsperado, aporteCorte, minimoCorte, enRiesgo, enRiesgoAcumulado, evaluacionCorteCompleta,
+    esResultadoFinal, notaFinalValida, perdidoFinal,
     sinReporte, estadoBienestar, observaciones, asesor,
     _porcentajeRaw:porcentajeRaw, _promedioRaw:promedioRaw
   }
@@ -228,6 +232,15 @@ function applyCutRiskRules(records){
       r.enRiesgoAcumulado=!r.sinReporte && r.evaluacionCorteCompleta && minCumulative!==null && Number(r.promedio||0)<minCumulative
       r.aporteCorte=null
       r.enRiesgo=false
+
+      // Resultado definitivo de la asignatura.
+      // Virtual: Corte 2 al 100 % dentro de cada bloque (40 % + 60 %).
+      // Presencial: Corte 3 al 100 %.
+      // La escala válida es de 0,0 a 5,0 y se aprueba desde 3,0.
+      r.esResultadoFinal=!r.sinReporte && r.evaluacionCorteCompleta &&
+        ((virtual && corte===2) || (!virtual && corte===3))
+      r.notaFinalValida=r.esResultadoFinal && Number(r.promedio)>=0 && Number(r.promedio)<=5
+      r.perdidoFinal=r.notaFinalValida && Number(r.promedio)<3
 
       if(r.sinReporte || !r.evaluacionCorteCompleta || minCut===null)continue
 
@@ -489,7 +502,7 @@ const groupRows=(data,key)=>Object.values(data.reduce((acc,r)=>{
   const student=String(r.documento||r.estudiante||'').trim()
   if(student){
     acc[name].students.add(student)
-    if(r.enRiesgo) acc[name].riskStudents.add(student)
+    if(r.perdidoFinal) acc[name].riskStudents.add(student)
   }
   return acc
 },{})).map(x=>{
@@ -563,9 +576,9 @@ function groupSubjects(data){
     if(!groups.has(key))groups.set(key,{name,total:0,risk:0,students:new Set(),variants:new Set(),riskStudents:new Set()})
     const g=groups.get(key)
     g.total++
-    if(r.enRiesgo)g.risk++
+    if(r.perdidoFinal)g.risk++
     const student=String(r.documento||r.estudiante||'').trim()
-    if(student){g.students.add(student);if(r.enRiesgo)g.riskStudents.add(student)}
+    if(student){g.students.add(student);if(r.perdidoFinal)g.riskStudents.add(student)}
     if(r.asignatura)g.variants.add(r.asignatura)
   }
   return [...groups.values()].map(g=>{
@@ -760,14 +773,15 @@ function Dashboard({profile}){
     return String(r[k]||'').trim()===String(v).trim()
   })),[scopedData,filters])
   const reportable=filtered.filter(r=>!r.sinReporte)
+  const finalRows=filtered.filter(r=>r.esResultadoFinal && r.notaFinalValida)
   const totalStudents=new Set(filtered.map(r=>r.documento||r.estudiante).filter(Boolean))
-  const uniqueStudents=new Set(reportable.map(r=>r.documento||r.estudiante).filter(Boolean))
-  const riskStudents=new Set(reportable.filter(r=>r.enRiesgo).map(r=>r.documento||r.estudiante).filter(Boolean))
-  const programs=new Set(reportable.map(r=>r.programa).filter(Boolean))
-  const programRows=groupRows(filtered,'programa')
-  const teacherRows=groupRows(reportable,'docente')
-  const subjectRows=groupSubjects(reportable)
-  const riskRows=reportable.filter(r=>r.enRiesgo)
+  const uniqueStudents=new Set(finalRows.map(r=>r.documento||r.estudiante).filter(Boolean))
+  const riskStudents=new Set(finalRows.filter(r=>r.perdidoFinal).map(r=>r.documento||r.estudiante).filter(Boolean))
+  const programs=new Set(finalRows.map(r=>r.programa).filter(Boolean))
+  const programRows=groupRows(finalRows,'programa')
+  const teacherRows=groupRows(finalRows,'docente')
+  const subjectRows=groupSubjects(finalRows)
+  const riskRows=finalRows.filter(r=>r.perdidoFinal)
   const riskStudentSummary=Object.values(riskRows.reduce((acc,r)=>{
     const key=String(r.documento||r.estudiante||'').trim()
     if(!key)return acc
@@ -842,9 +856,9 @@ function Dashboard({profile}){
     const student=acc[key]
     if(!student.programa && r.programa)student.programa=r.programa
     if(!student.modalidad && r.modalidad)student.modalidad=r.modalidad
-    if(!r.sinReporte){
+    if(r.esResultadoFinal && r.notaFinalValida){
       student.tieneReporte=true
-      if(r.enRiesgo && r.asignatura)student.perdidas.add(r.asignatura)
+      if(r.perdidoFinal && r.asignatura)student.perdidas.add(subjectGroupName(r.asignatura))
     }
     return acc
   },{})).map(r=>({...r,asignaturasPerdidas:r.perdidas.size,detallePerdidas:[...r.perdidas].join(', ')}))
@@ -1003,18 +1017,18 @@ function Dashboard({profile}){
         <div className="page-title"><div><h1>Panel de Alertas Tempranas</h1><p>Seguimiento académico · Periodo {filters.periodo||'Todos'}</p></div><button className="refresh" onClick={loadData}><RefreshCw size={17}/>Actualizar</button></div>
         <div className="stats">
           <div className="card stat"><span>Estudiantes</span><strong>{totalStudents.size}</strong><small>estudiantes únicos en el filtro actual</small></div>
-          <div className="card stat risk"><span>En riesgo</span><strong>{riskStudents.size}</strong><small>{uniqueStudents.size?Math.round(riskStudents.size/uniqueStudents.size*100):0}% de estudiantes</small></div>
+          <div className="card stat risk"><span>Perdieron asignaturas</span><strong>{riskStudents.size}</strong><small>{uniqueStudents.size?Math.round(riskStudents.size/uniqueStudents.size*100):0}% de estudiantes con resultado final</small></div>
           <div className="card stat"><span>Programas</span><strong>{programs.size}</strong><small>en el filtro actual</small></div>
           <div className="card stat"><span>Registros</span><strong>{reportable.length}</strong><small>{filtered.length-reportable.length} sin evaluación reportada</small></div>
         </div>
         <div className="analytics-grid">
           <section className="card page-card analytics-card">
-            <div className="section-head"><div><h2>Alertas por programa</h2><p className="muted">Estudiantes con alerta por programa · máximo 6</p></div></div>
-            {topRiskPrograms.length?<div className="bar-chart">{topRiskPrograms.map((p,i)=><div className="bar-chart-row" key={p.name}><div className="bar-label" title={p.name}>{p.name.replace(/^\\d+\\s*-\\s*/, '')}</div><div className="bar-track"><div className="bar-fill" style={{width:`${p.risk/Math.max(...topRiskPrograms.map(x=>x.risk),1)*100}%`,background:['#9279e5','#f3a36d','#79c7d8','#b58ae7','#9cd18f','#e58cae'][i]}}/></div><strong>{p.risk}</strong></div>)}</div>:<p className="muted">No hay alertas para los filtros seleccionados.</p>}
+            <div className="section-head"><div><h2>Pérdidas finales por programa</h2><p className="muted">Estudiantes con al menos una asignatura perdida · máximo 6</p></div></div>
+            {topRiskPrograms.length?<div className="bar-chart">{topRiskPrograms.map((p,i)=><div className="bar-chart-row" key={p.name}><div className="bar-label" title={p.name}>{p.name.replace(/^\\d+\\s*-\\s*/, '')}</div><div className="bar-track"><div className="bar-fill" style={{width:`${p.risk/Math.max(...topRiskPrograms.map(x=>x.risk),1)*100}%`,background:['#9279e5','#f3a36d','#79c7d8','#b58ae7','#9cd18f','#e58cae'][i]}}/></div><strong>{p.risk}</strong></div>)}</div>:<p className="muted">No hay pérdidas finales para los filtros seleccionados.</p>}
           </section>
           <section className="card page-card analytics-card">
-            <div className="section-head"><div><h2>Distribución del riesgo</h2><p className="muted">Estudiantes únicos con información reportable</p></div></div>
-            <div className="donut-layout"><div className="risk-donut" style={{background:`conic-gradient(#9279e5 0 ${riskPct}%, #eae6f4 ${riskPct}% 100%)`}}><div><strong>{riskPct}%</strong><span>En riesgo</span></div></div><div className="donut-legend"><div><i style={{background:'#9279e5'}}/>En riesgo <strong>{riskStudents.size}</strong></div><div><i style={{background:'#eae6f4'}}/>Sin alerta <strong>{Math.max(0,uniqueStudents.size-riskStudents.size)}</strong></div></div></div>
+            <div className="section-head"><div><h2>Resultado académico final</h2><p className="muted">Estudiantes únicos con asignaturas calificadas al 100 %</p></div></div>
+            <div className="donut-layout"><div className="risk-donut" style={{background:`conic-gradient(#9279e5 0 ${riskPct}%, #eae6f4 ${riskPct}% 100%)`}}><div><strong>{riskPct}%</strong><span>Con pérdidas</span></div></div><div className="donut-legend"><div><i style={{background:'#9279e5'}}/>Con pérdidas <strong>{riskStudents.size}</strong></div><div><i style={{background:'#eae6f4'}}/>Sin pérdidas <strong>{Math.max(0,uniqueStudents.size-riskStudents.size)}</strong></div></div></div>
           </section>
           <section className="card page-card analytics-card analytics-wide">
             <div className="section-head risk-chart-head">
@@ -1064,19 +1078,19 @@ function Dashboard({profile}){
         </div>
         <div className="two-col">
           <section className="card page-card"><div className="section-head"><div><h2>Programas con mayor alerta</h2><p className="muted">Comparación por estudiantes matriculados y estudiantes únicos en riesgo.</p></div></div>
-            <SimpleTable columns={[{key:'name',label:'Programa'},{key:'students',label:'Estudiantes matriculados'},{key:'risk',label:'Estudiantes en riesgo'},{key:'pct',label:'% estudiantes en riesgo',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}]} rows={programRows.slice(0,8)}/>
+            <SimpleTable columns={[{key:'name',label:'Programa'},{key:'students',label:'Estudiantes matriculados'},{key:'risk',label:'Estudiantes con pérdidas'},{key:'pct',label:'% estudiantes en riesgo',render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}]} rows={programRows.slice(0,8)}/>
           </section>
           <section className="card page-card"><div className="section-head"><div><h2>Estudiantes en riesgo</h2><p className="muted">Estudiantes únicos y número de asignaturas actualmente en riesgo.</p></div></div>
             <SimpleTable columns={[
               {key:'estudiante',label:'Estudiante'},
               {key:'programa',label:'Programa'},
-              {key:'asignaturasEnRiesgo',label:'Asignaturas en riesgo',render:r=><span className="pill red">{r.asignaturasEnRiesgo}</span>}
+              {key:'asignaturasEnRiesgo',label:'Asignaturas perdidas',render:r=><span className="pill red">{r.asignaturasEnRiesgo}</span>}
             ]} rows={riskStudentSummary.slice(0,8)}/>
           </section>
         </div>
         <div className="two-col" style={{marginTop:18}}>
           <section className="card page-card">
-            <div className="section-head"><div><h2>Estudiantes por número de asignaturas perdidas</h2><p className="muted">Distribución de estudiantes únicos según la cantidad de asignaturas actualmente en riesgo.</p></div></div>
+            <div className="section-head"><div><h2>Estudiantes por número de asignaturas perdidas</h2><p className="muted">Distribución de estudiantes únicos según la cantidad de asignaturas perdidas definitivamente.</p></div></div>
             <SimpleTable columns={[
               {key:'asignaturas',label:'Asignaturas perdidas'},
               {key:'estudiantes',label:'Número de estudiantes',render:r=><span className="pill red">{r.estudiantes}</span>}
@@ -1104,7 +1118,7 @@ function Dashboard({profile}){
       </>}
 
       {tab==='estudiantes'&&<section className="card page-card">
-        <div className="page-title compact"><div><h1>Estudiantes</h1><p>Consulta de estudiantes únicos, con asignaturas perdidas y sin asignaturas perdidas, según los filtros académicos.</p></div></div>
+        <div className="page-title compact"><div><h1>Estudiantes</h1><p>Consulta de pérdidas definitivas del semestre. Virtual consolida los resultados finales de los bloques 1 y 2; Presencial toma el corte 3 definitivo.</p></div></div>
         <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'end',marginBottom:18}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:230}}>Situación académica
             <select value={studentStatus} onChange={e=>setStudentStatus(e.target.value)}>
@@ -1133,7 +1147,7 @@ function Dashboard({profile}){
         <div style={{display:'flex',gap:14,alignItems:'end',marginBottom:18,flexWrap:'wrap'}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Ordenar por
             <select value={programSort} onChange={e=>setProgramSort(e.target.value)}>
-              <option value="riesgo_desc">Mayor a menor estudiantes en riesgo</option>
+              <option value="riesgo_desc">Mayor a menor estudiantes con pérdidas</option>
               <option value="alfabetico">Orden alfabético</option>
             </select>
           </label>
