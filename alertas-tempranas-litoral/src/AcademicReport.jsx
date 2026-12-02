@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { FileDown, X } from 'lucide-react'
+import { FileDown, Eye, X } from 'lucide-react'
 import SortableTable from './SortableTable'
 
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
@@ -246,13 +246,14 @@ export default function AcademicReport({rows=[],filters={}}){
       <section className="card page-card" style={{marginBottom:18}}>
         <div className="section-head"><div><h2>Estudiantes con pérdidas</h2><p className="muted">Asignaturas matriculadas frente a asignaturas perdidas definitivamente</p></div></div>
         <ReportTable columns={[
-          {key:'estudiante',label:'Estudiante',render:r=><button type="button" className="student-link" onClick={()=>setSelectedStudent(r)}>{r.estudiante}</button>},
+          {key:'estudiante',label:'Estudiante'},
           {key:'documento',label:'Identificación'},
           {key:'programa',label:'Programa'},
           {key:'modalidad',label:'Modalidad'},
           {key:'matriculadas',label:'Asignaturas matriculadas',numeric:true},
           {key:'perdidas',label:'Asignaturas perdidas',numeric:true,render:r=><span className="pill red">{r.perdidas}</span>},
-          {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>}
+          {key:'pctPerdidas',label:'% de asignaturas perdidas',numeric:true,render:r=><b>{r.pctPerdidas}%</b>},
+          {key:'detalle',label:'Vista detallada',sortable:false,render:r=><button type="button" className="detail-eye-btn" title="Ver detalle del estudiante" onClick={()=>setSelectedStudent(r)}><Eye size={18}/></button>}
         ]} rows={studentSummaryRows}/>
       </section>
 
