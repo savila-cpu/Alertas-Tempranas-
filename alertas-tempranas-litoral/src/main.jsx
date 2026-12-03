@@ -1141,7 +1141,7 @@ function Dashboard({profile}){
       {profile?.role==='docente'&&!profile?.teacher_name&&<div className="banner danger"><AlertTriangle size={18}/><span>Tu usuario docente no tiene un profesor vinculado. Solicita al administrador asociar tu cuenta con el nombre usado en la columna Docente.</span></div>}
 
       {tab==='inicio'&&<>
-        <div className="page-title"><div><h1>Panel de Alertas Tempranas</h1><p>Seguimiento académico · Periodo {filters.periodo||'Todos'}</p></div><button className="refresh" onClick={loadData}><RefreshCw size={17}/>Actualizar</button></div>
+        <div className="page-title"><div><h1>Panel de Alertas Tempranas</h1><p>Seguimiento académico · Periodo {filters.periodo.length===0?'Todos':filters.periodo.length===1?filters.periodo[0]:filters.periodo.length+' seleccionados'}</p></div><button className="refresh" onClick={loadData}><RefreshCw size={17}/>Actualizar</button></div>
         <div className="stats">
           <div className="card stat"><span>Estudiantes</span><strong>{totalStudents.size}</strong><small>estudiantes únicos en el filtro actual</small></div>
           <div className="card stat risk"><span>Perdieron asignaturas</span><strong>{riskStudents.size}</strong><small>{uniqueStudents.size?Math.round(riskStudents.size/uniqueStudents.size*100):0}% de estudiantes con resultado final</small></div>
