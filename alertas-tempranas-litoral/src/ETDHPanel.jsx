@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Eye, RefreshCw, X } from 'lucide-react'
 import SortableTable from './SortableTable'
+import StyledSelect from './StyledSelect'
 
 const PASSING_GRADE = 3
 const TRANSVERSALS = ['Competencias comunicativas','Ética','Emprendimiento']
@@ -205,9 +206,9 @@ export default function ETDHPanel(){
       <div className="section-head etdh-plan-head">
         <div><h2>Plan de estudios y cronograma</h2><p className="muted">Ruta académica por programa. El estado se actualiza automáticamente según la fecha.</p></div>
         <label className="etdh-plan-select">Programa
-          <select value={scheduleProgram} onChange={e=>setScheduleProgram(e.target.value)}>
+          <StyledSelect value={scheduleProgram} onChange={e=>setScheduleProgram(e.target.value)}>
             {schedulePrograms.map(p=><option key={p} value={p}>{p}</option>)}
-          </select>
+          </StyledSelect>
         </label>
       </div>
 
@@ -296,9 +297,9 @@ export default function ETDHPanel(){
       <div className="section-head"><div><h2>Detalle de estudiantes</h2><p className="muted">Consulta los resultados individuales de los módulos transversales.</p></div></div>
 
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:18}}>
-        <select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</select>
-        <select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Todos los módulos</option>{TRANSVERSALS.filter(s=>subjects.some(x=>x.toLowerCase()===s.toLowerCase())).map(s=><option key={s}>{s}</option>)}</select>
-        <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos los estados</option><option>Aprobó</option><option>Perdió</option><option>Pendiente de nota</option><option>En curso</option></select>
+        <StyledSelect value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</StyledSelect>
+        <StyledSelect value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Todos los módulos</option>{TRANSVERSALS.filter(s=>subjects.some(x=>x.toLowerCase()===s.toLowerCase())).map(s=><option key={s}>{s}</option>)}</StyledSelect>
+        <StyledSelect value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos los estados</option><option>Aprobó</option><option>Perdió</option><option>Pendiente de nota</option><option>En curso</option></StyledSelect>
         <input type="search" placeholder="Buscar estudiante o identificación" value={search} onChange={e=>setSearch(e.target.value)} style={{minWidth:260,padding:'10px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
       </div>
 
