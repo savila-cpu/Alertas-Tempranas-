@@ -962,15 +962,31 @@ function Dashboard({profile}){
   })
   const riskChartBlocks=[...new Set(reportable.filter(r=>normalize(r.modalidad).includes('virtual')).map(r=>String(r.bloque||'').trim()).filter(Boolean))].sort((a,b)=>Number(a)-Number(b))
   const riskChartMax=Math.max(1,...cutStats.map(x=>riskChartMetric==='pct'?100:x.risk))
-  const riskChartDisplay=riskChartHover!==null?cutStats[riskChartHover]:null
-  const riskChartPoints=cutStats.map((x,i)=>{
-    const px=cutStats.length===1?480:95+i*(770/Math.max(1,cutStats.length-1))
-    const value=riskChartMetric==='pct'?x.pct:x.risk
-    const py=250-(value/riskChartMax)*208
-    return [px,py]
+  const riskChartCuts=[...new Set(cutStats.map(x=>String(x.corte||'')))].sort((a,b)=>Number(a)-Number(b))
+  const riskChartSeries=Object.values(cutStats.reduce((acc,x)=>{
+    const key=x.modalidad==='Virtual'?'Virtual · Bloque '+x.bloque:'Presencial'
+    if(!acc[key])acc[key]={key,label:key,items:{}}
+    acc[key].items[String(x.corte)]=x
+    return acc
+  },{}))
+  const riskSeriesPalette=['#5B55D9','#78C5D6','#8B7BE8','#E96F91','#51598F','#553783']
+  const riskChartSeriesDraw=riskChartSeries.map((series,seriesIndex)=>{
+    const points=riskChartCuts.map((cut,i)=>{
+      const item=series.items[cut]
+      if(!item)return null
+      const px=riskChartCuts.length===1?480:95+i*(770/Math.max(1,riskChartCuts.length-1))
+      const value=riskChartMetric==='pct'?item.pct:item.risk
+      const py=250-(value/riskChartMax)*208
+      return {px,py,item,cut}
+    }).filter(Boolean)
+    const path=smoothSvgPath(points.map(p=>[p.px,p.py]))
+    const area=points.length>1?(path+' L '+points[points.length-1].px+' 250 L '+points[0].px+' 250 Z'):''
+    return {...series,points,path,area,color:riskSeriesPalette[seriesIndex%riskSeriesPalette.length]}
   })
-  const riskLinePath=smoothSvgPath(riskChartPoints)
-  const riskAreaPath=riskChartPoints.length>1?(riskLinePath+' L '+riskChartPoints[riskChartPoints.length-1][0]+' 250 L '+riskChartPoints[0][0]+' 250 Z'):''
+  const riskChartDisplay=riskChartHover!==null?{
+    cut:riskChartCuts[riskChartHover],
+    series:riskChartSeriesDraw.map(s=>({label:s.label,color:s.color,item:s.items[riskChartCuts[riskChartHover]]})).filter(x=>x.item)
+  }:null
 
 
   const studentRows=Object.values(filtered.reduce((acc,r)=>{
@@ -1179,6 +1195,9 @@ function Dashboard({profile}){
               </div>
             </div>
             {cutStats.length?<div className="risk-line-wrap">
+              <div className="risk-series-legend">
+                {riskChartSeriesDraw.map(s=><span key={s.key}><i style={{background:s.color}}/>{s.label}</span>)}
+              </div>
               <div className="risk-line-chart">
                 <svg viewBox="0 0 920 300" role="img" aria-label="Gráfico de riesgo por bloque y corte">
                   {[0,25,50,75,100].map((tick,idx)=>{
@@ -1186,21 +1205,26 @@ function Dashboard({profile}){
                     const value=riskChartMetric==='pct'?tick:Math.round(riskChartMax*idx/4)
                     return <g key={tick}><line x1="70" y1={y} x2="890" y2={y} className="risk-grid-line"/><text x="58" y={y+4} textAnchor="end" className="risk-axis-label">{value}{riskChartMetric==='pct'?'%':''}</text></g>
                   })}
-                  {cutStats.length>1&&<path d={riskAreaPath} className="risk-area"/>}
-                  {cutStats.length>1&&<path d={riskLinePath} className="risk-line"/>}
-                  {cutStats.map((x,i)=>{
-                    const px=cutStats.length===1?480:95+i*(770/Math.max(1,cutStats.length-1))
-                    const value=riskChartMetric==='pct'?x.pct:x.risk
-                    const py=250-(value/riskChartMax)*208
-                    return <g key={x.fullName} className="risk-point-group" onMouseEnter={()=>setRiskChartHover(i)} onMouseLeave={()=>setRiskChartHover(null)} onClick={()=>setRiskChartHover(i)}>
-                      <circle cx={px} cy={py} r="8" className="risk-point"/>
-                      <text x={px} y="278" textAnchor="middle" className="risk-x-label">{x.name}</text>
+                  {riskChartSeriesDraw.map((s,seriesIndex)=><g key={s.key}>
+                    {s.points.length>1&&<path d={s.area} className="risk-area risk-area-series" style={{fill:s.color,opacity:.08}}/>}
+                    {s.points.length>1&&<path d={s.path} className="risk-line" style={{stroke:s.color}}/>}
+                    {s.points.map(p=><circle key={s.key+'-'+p.cut} cx={p.px} cy={p.py} r="5.5" className="risk-point" style={{stroke:s.color}}/>)}
+                  </g>)}
+                  {riskChartCuts.map((cut,i)=>{
+                    const px=riskChartCuts.length===1?480:95+i*(770/Math.max(1,riskChartCuts.length-1))
+                    return <g key={cut} className="risk-hover-column" onMouseEnter={()=>setRiskChartHover(i)} onMouseLeave={()=>setRiskChartHover(null)} onClick={()=>setRiskChartHover(i)}>
+                      <rect x={px-34} y="30" width="68" height="230" fill="transparent"/>
+                      {riskChartHover===i&&<line x1={px} y1="30" x2={px} y2="250" className="risk-hover-line"/>}
+                      <text x={px} y="278" textAnchor="middle" className="risk-x-label">Corte {cut}</text>
                     </g>
                   })}
                 </svg>
-                {riskChartDisplay&&<div className="risk-tooltip"><strong>{riskChartDisplay.fullName}</strong><span><b>{riskChartDisplay.pct}%</b> en riesgo</span><span>{riskChartDisplay.risk} de {riskChartDisplay.total} estudiantes</span></div>}
+                {riskChartDisplay&&<div className="risk-tooltip risk-tooltip-multi">
+                  <strong>Corte {riskChartDisplay.cut}</strong>
+                  {riskChartDisplay.series.map(s=><span key={s.label}><i style={{background:s.color}}/><em>{s.label}</em><b>{riskChartMetric==='pct'?s.item.pct+'%':s.item.risk}</b></span>)}
+                </div>}
               </div>
-              <div className="risk-chart-legend"><span><i/> {riskChartMetric==='pct'?'Porcentaje en riesgo':'Estudiantes en riesgo'}</span><small>Pasa el cursor o pulsa un punto para ver el detalle.</small></div>
+              <div className="risk-chart-legend"><span>{riskChartMetric==='pct'?'Porcentaje de estudiantes en riesgo':'Estudiantes en riesgo'}</span><small>Pasa el cursor o pulsa un corte para ver el detalle de todas las líneas.</small></div>
             </div>:<p className="muted">No hay cortes con información reportable para los filtros seleccionados.</p>}
           </section>
         </div>
