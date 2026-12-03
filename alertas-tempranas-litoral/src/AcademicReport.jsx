@@ -298,6 +298,17 @@ export default function AcademicReport({rows=[],filters={}}){
         ]} rows={programRows}/>
       </section>
 
+      <section className="card page-card" style={{marginBottom:18}}>
+        <div className="section-head"><div><h2>Asignaturas</h2><p className="muted">Asignaturas unificadas ordenadas por estudiantes con pérdidas</p></div></div>
+        <ReportTable columns={[
+          {key:'name',label:'Asignatura unificada'},
+          {key:'students',label:'Estudiantes evaluados',numeric:true},
+          {key:'lostStudents',label:'Estudiantes con pérdidas',numeric:true},
+          {key:'lostSubjects',label:'Registros de pérdida',numeric:true},
+          {key:'pct',label:'% con pérdidas',numeric:true,render:r=><span className={r.pct>=30?'pill red':'pill'}>{r.pct}%</span>}
+        ]} rows={subjectRows}/>
+      </section>
+
       <section className="card page-card">
         <div className="section-head">
           <div>
