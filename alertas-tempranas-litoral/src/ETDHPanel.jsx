@@ -29,12 +29,24 @@ function parseCsv(text){
     return Object.fromEntries(headers.map((h,i)=>[h,vals[i]??'']))
   })
 }
-function statusFor(r){
-  const subject=cleanSubject(r.asignatura).toLowerCase()
+function scheduleStatus(module){
+  const today=new Date()
+  today.setHours(0,0,0,0)
+  const start=new Date(module.inicio+'T00:00:00')
+  const end=new Date(module.cierre+'T23:59:59')
+  if(today<start)return 'Próximo'
+  if(today<=end)return 'En curso'
+  return 'Finalizado'
+}
+function statusFor(r,planRows){
+  const moduleName=cleanSubject(r.asignatura).toLowerCase()
+  const plan=planRows.find(p=>p.programa===cleanProgram(r.programa) && p.modulo.toLowerCase()===moduleName)
+  const academicState=plan?scheduleStatus(plan):null
   const percentage=Number(r.porcentaje||0)
   const grade=Number(r.nota||0)
-  if(subject==='emprendimiento')return 'En curso'
-  if(percentage<100)return 'Pendiente'
+  if(academicState==='Próximo')return 'Próximo'
+  if(academicState==='En curso')return 'En curso'
+  if(percentage<100)return 'Pendiente de nota'
   return grade>=PASSING_GRADE?'Aprobó':'Perdió'
 }
 function pillClass(status){
@@ -45,6 +57,7 @@ function pillClass(status){
 
 export default function ETDHPanel(){
   const [data,setData]=useState([])
+  const [plan,setPlan]=useState([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [program,setProgram]=useState('')
@@ -56,16 +69,22 @@ export default function ETDHPanel(){
   async function load(){
     setLoading(true);setError('')
     try{
-      const res=await fetch('/etdh.csv',{cache:'no-store'})
-      if(!res.ok)throw new Error('HTTP '+res.status)
-      const rows=parseCsv(await res.text()).map(r=>({
+      const [gradeRes,planRes]=await Promise.all([
+        fetch('/etdh.csv',{cache:'no-store'}),
+        fetch('/etdh-plan.json',{cache:'no-store'})
+      ])
+      if(!gradeRes.ok)throw new Error('Notas HTTP '+gradeRes.status)
+      if(!planRes.ok)throw new Error('Plan HTTP '+planRes.status)
+      const planRows=await planRes.json()
+      const rows=parseCsv(await gradeRes.text()).map(r=>({
         ...r,
         programa:cleanProgram(r.programa),
         asignatura:cleanSubject(r.asignatura),
         nota:Number(r.nota||0),
         porcentaje:Number(r.porcentaje||0),
-        estado:statusFor(r)
+        estado:statusFor(r,planRows)
       }))
+      setPlan(planRows)
       setData(rows)
     }catch(e){
       setData([])
@@ -89,14 +108,24 @@ export default function ETDHPanel(){
 
   const studentIds=new Set(filtered.map(r=>r.documento).filter(Boolean))
   const lostStudentIds=new Set(filtered.filter(r=>r.estado==='Perdió').map(r=>r.documento).filter(Boolean))
-  const pendingStudentIds=new Set(filtered.filter(r=>r.estado==='Pendiente').map(r=>r.documento).filter(Boolean))
+  const pendingStudentIds=new Set(filtered.filter(r=>r.estado==='Pendiente de nota').map(r=>r.documento).filter(Boolean))
+
+  const activeModules=useMemo(()=>{
+    const names=[...new Set(plan.filter(p=>scheduleStatus(p)==='En curso').map(p=>p.modulo))]
+    return names
+  },[plan])
+
+  const planRows=useMemo(()=>plan
+    .filter(p=>!program||p.programa===program)
+    .map(p=>({...p,estadoCronograma:scheduleStatus(p)}))
+    .sort((a,b)=>a.programa.localeCompare(b.programa,'es')||a.orden-b.orden),[plan,program])
 
   const subjectSummary=useMemo(()=>subjects.map(name=>{
     const rows=data.filter(r=>r.asignatura===name)
     const completed=rows.filter(r=>r.estado==='Aprobó'||r.estado==='Perdió')
     const approved=rows.filter(r=>r.estado==='Aprobó').length
     const lost=rows.filter(r=>r.estado==='Perdió').length
-    const pending=rows.filter(r=>r.estado==='Pendiente').length
+    const pending=rows.filter(r=>r.estado==='Pendiente de nota').length
     const inProgress=rows.filter(r=>r.estado==='En curso').length
     const avg=completed.length?completed.reduce((s,r)=>s+r.nota,0)/completed.length:null
     return {name,total:rows.length,approved,lost,pending,inProgress,avg}
@@ -108,7 +137,7 @@ export default function ETDHPanel(){
     const lostStudents=new Set(rows.filter(r=>r.estado==='Perdió').map(r=>r.documento))
     const approved=rows.filter(r=>r.estado==='Aprobó').length
     const lost=rows.filter(r=>r.estado==='Perdió').length
-    const pending=rows.filter(r=>r.estado==='Pendiente').length
+    const pending=rows.filter(r=>r.estado==='Pendiente de nota').length
     const inProgress=rows.filter(r=>r.estado==='En curso').length
     return {name,students:students.size,lostStudents:lostStudents.size,approved,lost,pending,inProgress}
   }),[data,programs])
@@ -120,7 +149,7 @@ export default function ETDHPanel(){
       const s=m.get(r.documento)
       if(r.estado==='Aprobó')s.aprobadas++
       if(r.estado==='Perdió')s.perdidas++
-      if(r.estado==='Pendiente')s.pendientes++
+      if(r.estado==='Pendiente de nota')s.pendientes++
       if(r.estado==='En curso')s.enCurso++
     }
     return [...m.values()].sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
@@ -139,7 +168,7 @@ export default function ETDHPanel(){
 
     <div className="etdh-banner card">
       <div><span>Módulos transversales</span><strong>3</strong></div>
-      <p><b>Competencias Comunicativas, Ética y Emprendimiento.</b> Cada curso tiene una sola nota de 0,0 a 5,0. Se aprueba con <b>3,0 o más</b>. Emprendimiento está actualmente <b>En curso</b> y sus notas en 0 no se consideran pérdida.</p>
+      <p><b>Competencias Comunicativas, Ética y Emprendimiento.</b> Cada curso tiene una sola nota de 0,0 a 5,0. Se aprueba con <b>3,0 o más</b>. El estado de cada módulo se determina automáticamente con las fechas del cronograma.</p>
     </div>
 
     {error&&<div className="banner danger">{error}</div>}
@@ -148,8 +177,26 @@ export default function ETDHPanel(){
       <div className="card stat"><span>Estudiantes</span><strong>{studentIds.size}</strong><small>en el filtro actual</small></div>
       <div className="card stat"><span>Programas</span><strong>{new Set(filtered.map(r=>r.programa)).size}</strong><small>técnicos laborales</small></div>
       <div className="card stat risk"><span>Estudiantes con pérdidas</span><strong>{lostStudentIds.size}</strong><small>nota definitiva menor a 3,0</small></div>
-      <div className="card stat"><span>Pendientes</span><strong>{pendingStudentIds.size}</strong><small>curso cerrado sin 100% cargado</small></div>
+      <div className="card stat"><span>Pendientes</span><strong>{pendingStudentIds.size}</strong><small>curso finalizado sin nota definitiva</small></div>
+      <div className="card stat"><span>Módulo actual</span><strong style={{fontSize:18}}>{activeModules.length?activeModules.join(' / '):'Sin módulo activo'}</strong><small>según cronograma</small></div>
     </div>
+
+    <section className="card page-card" style={{marginTop:18}}>
+      <div className="section-head"><div><h2>Plan de estudios y cronograma</h2><p className="muted">Secuencia oficial de módulos por programa. El estado se actualiza automáticamente según la fecha.</p></div></div>
+      <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:18}}>
+        <select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</select>
+      </div>
+      <SortableTable rows={planRows} columns={[
+        {key:'programa',label:'Programa'},
+        {key:'orden',label:'Orden',numeric:true},
+        {key:'tipo',label:'Tipo'},
+        {key:'modulo',label:'Módulo'},
+        {key:'horas',label:'Horas presenciales',numeric:true},
+        {key:'inicio',label:'Inicio',render:r=>new Date(r.inicio+'T00:00:00').toLocaleDateString('es-CO')},
+        {key:'cierre',label:'Cierre',render:r=>new Date(r.cierre+'T00:00:00').toLocaleDateString('es-CO')},
+        {key:'estadoCronograma',label:'Estado',render:r=><span className={r.estadoCronograma==='En curso'?'pill':r.estadoCronograma==='Finalizado'?'pill':'pill'}>{r.estadoCronograma}</span>}
+      ]}/>
+    </section>
 
     <section className="card page-card" style={{marginTop:18}}>
       <div className="section-head"><div><h2>Estado de los módulos transversales</h2><p className="muted">Resumen de resultados por curso transversal.</p></div></div>
@@ -183,7 +230,7 @@ export default function ETDHPanel(){
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:18}}>
         <select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</select>
         <select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Todos los módulos</option>{TRANSVERSALS.filter(s=>subjects.some(x=>x.toLowerCase()===s.toLowerCase())).map(s=><option key={s}>{s}</option>)}</select>
-        <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos los estados</option><option>Aprobó</option><option>Perdió</option><option>Pendiente</option><option>En curso</option></select>
+        <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos los estados</option><option>Aprobó</option><option>Perdió</option><option>Pendiente de nota</option><option>En curso</option></select>
         <input type="search" placeholder="Buscar estudiante o identificación" value={search} onChange={e=>setSearch(e.target.value)} style={{minWidth:260,padding:'10px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
       </div>
 
