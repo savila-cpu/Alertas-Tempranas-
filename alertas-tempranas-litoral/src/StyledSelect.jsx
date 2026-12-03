@@ -16,11 +16,11 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
   const selected=options.find(o=>o.value===String(value??''))||options[0]
 
   useEffect(()=>{
-    const handlePointer=(event)=>{
+    const close=(event)=>{
       if(rootRef.current&&!rootRef.current.contains(event.target))setOpen(false)
     }
-    document.addEventListener('pointerdown',handlePointer)
-    return ()=>document.removeEventListener('pointerdown',handlePointer)
+    document.addEventListener('pointerdown',close)
+    return ()=>document.removeEventListener('pointerdown',close)
   },[])
 
   useEffect(()=>{if(disabled)setOpen(false)},[disabled])
@@ -54,6 +54,7 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
       <span className="styled-select-value">{selected?.label??'Seleccionar'}</span>
       <ChevronDown size={15} className="styled-select-chevron"/>
     </button>
+
     {open&&<div className="styled-select-menu" role="listbox" aria-label={ariaLabel}>
       {options.map(option=>{
         const active=option.value===String(value??'')
@@ -66,8 +67,10 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
           className={'styled-select-option'+(active?' is-selected':'')}
           onClick={()=>choose(option)}
         >
-          <span>{option.label}</span>
-          {active&&<Check size={15}/>}
+          <span className={'styled-select-check'+(active?' is-checked':'')} aria-hidden="true">
+            {active&&<Check size={13} strokeWidth={3}/>}
+          </span>
+          <span className="styled-select-option-label">{option.label}</span>
         </button>
       })}
     </div>}
