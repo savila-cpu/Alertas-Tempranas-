@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Camera, Save, UserRound, X } from 'lucide-react'
+import StyledSelect from './StyledSelect'
 import { supabase } from './supabase'
 
 const blankProfile=(teacherKey,fullName)=>({
@@ -157,9 +158,9 @@ export default function TeacherProfile({teacherKey,teacherName,academicRows=[],p
         <div className="teacher-form-grid">
           {fields.map(([key,label])=><label key={key}>{label}<input value={form[key]||''} disabled={!canEdit} onChange={e=>setForm(v=>({...v,[key]:e.target.value}))}/></label>)}
           <label>Estado
-            <select value={form.status||'Activo'} disabled={!canEdit} onChange={e=>setForm(v=>({...v,status:e.target.value}))}>
+            <StyledSelect value={form.status||'Activo'} disabled={!canEdit} onChange={e=>setForm(v=>({...v,status:e.target.value}))}>
               <option>Activo</option><option>Inactivo</option>
-            </select>
+            </StyledSelect>
           </label>
         </div>
         {canEdit&&<button className="primary inline" disabled={saving}><Save size={16}/>{saving?'Guardando…':'Guardar perfil'}</button>}
