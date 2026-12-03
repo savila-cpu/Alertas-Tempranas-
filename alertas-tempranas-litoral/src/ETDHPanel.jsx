@@ -132,7 +132,7 @@ export default function ETDHPanel(){
     <div className="page-title">
       <div>
         <h1>ETDH · Técnicos Laborales</h1>
-        <p>Seguimiento académico de los módulos transversales · Periodo 2026-2</p>
+        <p>Seguimiento académico de los módulos transversales · Periodo 2026-2 · Base actualizada ETDH</p>
       </div>
       <button className="refresh" type="button" onClick={load}><RefreshCw size={16}/>Actualizar</button>
     </div>
