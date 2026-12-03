@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
-export default function StyledSelect({value,onChange,children,disabled=false,className='',ariaLabel}){
+export default function StyledSelect({value,onChange,children,disabled=false,className='',ariaLabel,multiple=false}){
   const [open,setOpen]=useState(false)
   const rootRef=useRef(null)
 
@@ -13,7 +13,10 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
       return {value:String(childValue??''),label:child.props.children,disabled:!!child.props.disabled,key:child.key??index}
     }),[children])
 
-  const selected=options.find(o=>o.value===String(value??''))||options[0]
+  const selectedValues=multiple
+    ? (Array.isArray(value)?value.map(String):[])
+    : [String(value??'')]
+  const selected=options.find(o=>selectedValues.includes(o.value))||options[0]
 
   useEffect(()=>{
     const close=(event)=>{
@@ -25,10 +28,29 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
 
   useEffect(()=>{if(disabled)setOpen(false)},[disabled])
 
+  function emit(next){
+    onChange?.({target:{value:next}})
+  }
+
   function choose(option){
     if(disabled||option.disabled)return
-    onChange?.({target:{value:option.value}})
-    setOpen(false)
+    if(!multiple){
+      emit(option.value)
+      setOpen(false)
+      return
+    }
+
+    const allOption=option.value===''
+    if(allOption){
+      emit([])
+      return
+    }
+
+    const exists=selectedValues.includes(option.value)
+    const next=exists
+      ? selectedValues.filter(v=>v!==option.value && v!=='')
+      : [...selectedValues.filter(v=>v!==''),option.value]
+    emit(next)
   }
 
   function handleKeyDown(event){
@@ -39,6 +61,14 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
       setOpen(true)
     }
   }
+
+  const displayLabel=(()=>{
+    if(!multiple)return selected?.label??'Seleccionar'
+    const chosen=options.filter(o=>o.value!==''&&selectedValues.includes(o.value))
+    if(!chosen.length)return options.find(o=>o.value==='')?.label??'Todos'
+    if(chosen.length===1)return chosen[0].label
+    return chosen.length+' seleccionados'
+  })()
 
   return <div ref={rootRef} className={'styled-select '+className+(open?' is-open':'')+(disabled?' is-disabled':'')}>
     <button
@@ -51,13 +81,15 @@ export default function StyledSelect({value,onChange,children,disabled=false,cla
       onClick={()=>setOpen(v=>!v)}
       onKeyDown={handleKeyDown}
     >
-      <span className="styled-select-value">{selected?.label??'Seleccionar'}</span>
+      <span className="styled-select-value">{displayLabel}</span>
       <ChevronDown size={15} className="styled-select-chevron"/>
     </button>
 
-    {open&&<div className="styled-select-menu" role="listbox" aria-label={ariaLabel}>
+    {open&&<div className="styled-select-menu" role="listbox" aria-multiselectable={multiple||undefined} aria-label={ariaLabel}>
       {options.map(option=>{
-        const active=option.value===String(value??'')
+        const active=multiple
+          ? (option.value===''?selectedValues.filter(v=>v!=='').length===0:selectedValues.includes(option.value))
+          : option.value===String(value??'')
         return <button
           type="button"
           key={option.key}
