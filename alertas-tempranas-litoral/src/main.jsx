@@ -21,6 +21,19 @@ const SHEET_CSV_URLS = [
   `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`
 ]
 
+function smoothSvgPath(points){
+  if(!points.length)return ''
+  if(points.length===1)return 'M '+points[0][0]+' '+points[0][1]
+  let d='M '+points[0][0]+' '+points[0][1]
+  for(let i=0;i<points.length-1;i++){
+    const [x0,y0]=points[i]
+    const [x1,y1]=points[i+1]
+    const mid=(x0+x1)/2
+    d+=' C '+mid+' '+y0+', '+mid+' '+y1+', '+x1+' '+y1
+  }
+  return d
+}
+
 const normalize = (value='') => String(value)
   .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')
@@ -496,7 +509,7 @@ function AdminUsers(){
 
 function FilterBar({data,filters,setFilters}){
   const uniq=k=>[...new Set(data.map(x=>String(x[k]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
-  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><StyledSelect value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v}>{v}</option>)}</StyledSelect><ChevronDown size={15}/></div></label>
+  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><StyledSelect value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v}>{v}</option>)}</StyledSelect></div></label>
   return <div className="filters card">
     <div className="filter-title"><Search size={17}/><b>Filtros</b></div>
     {field('periodo','Periodo',uniq('periodo').filter(x=>['2026-1','2026-2'].includes(x)||!/^2025/.test(x)))}
@@ -946,6 +959,14 @@ function Dashboard({profile}){
   const riskChartBlocks=[...new Set(reportable.filter(r=>normalize(r.modalidad).includes('virtual')).map(r=>String(r.bloque||'').trim()).filter(Boolean))].sort((a,b)=>Number(a)-Number(b))
   const riskChartMax=Math.max(1,...cutStats.map(x=>riskChartMetric==='pct'?100:x.risk))
   const riskChartDisplay=riskChartHover!==null?cutStats[riskChartHover]:null
+  const riskChartPoints=cutStats.map((x,i)=>{
+    const px=cutStats.length===1?480:95+i*(770/Math.max(1,cutStats.length-1))
+    const value=riskChartMetric==='pct'?x.pct:x.risk
+    const py=250-(value/riskChartMax)*208
+    return [px,py]
+  })
+  const riskLinePath=smoothSvgPath(riskChartPoints)
+  const riskAreaPath=riskChartPoints.length>1?(riskLinePath+' L '+riskChartPoints[riskChartPoints.length-1][0]+' 250 L '+riskChartPoints[0][0]+' 250 Z'):''
 
 
   const studentRows=Object.values(filtered.reduce((acc,r)=>{
@@ -1161,7 +1182,8 @@ function Dashboard({profile}){
                     const value=riskChartMetric==='pct'?tick:Math.round(riskChartMax*idx/4)
                     return <g key={tick}><line x1="70" y1={y} x2="890" y2={y} className="risk-grid-line"/><text x="58" y={y+4} textAnchor="end" className="risk-axis-label">{value}{riskChartMetric==='pct'?'%':''}</text></g>
                   })}
-                  {cutStats.length>1&&<polyline points={cutStats.map((x,i)=>{const px=95+i*(770/Math.max(1,cutStats.length-1));const value=riskChartMetric==='pct'?x.pct:x.risk;const py=250-(value/riskChartMax)*208;return px+','+py}).join(' ')} className="risk-line"/>}
+                  {cutStats.length>1&&<path d={riskAreaPath} className="risk-area"/>}
+                  {cutStats.length>1&&<path d={riskLinePath} className="risk-line"/>}
                   {cutStats.map((x,i)=>{
                     const px=cutStats.length===1?480:95+i*(770/Math.max(1,cutStats.length-1))
                     const value=riskChartMetric==='pct'?x.pct:x.risk
