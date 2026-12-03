@@ -509,16 +509,16 @@ function AdminUsers(){
 
 function FilterBar({data,filters,setFilters}){
   const uniq=k=>[...new Set(data.map(x=>String(x[k]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
-  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><StyledSelect value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v}>{v}</option>)}</StyledSelect></div></label>
+  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><StyledSelect multiple value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v} value={v}>{v}</option>)}</StyledSelect></div></label>
   return <div className="filters card">
     <div className="filter-title"><Search size={17}/><b>Filtros</b></div>
     {field('periodo','Periodo',uniq('periodo').filter(x=>['2026-1','2026-2'].includes(x)||!/^2025/.test(x)))}
     {field('programa','Programa',uniq('programa').filter(p=>data.some(r=>String(r.programa||'').trim()===p)))}
     {field('modalidad','Modalidad',uniq('modalidad'))}
     {field('bloque','Bloque',uniq('bloque'))}
-    {field('corte','Corte',normalize(filters.modalidad).includes('presencial')?['1','2','3']:normalize(filters.modalidad).includes('virtual')?['1','2']:uniq('corte').includes('3')?['1','2','3']:['1','2','3'])}
+    {field('corte','Corte',filters.modalidad.length===1&&normalize(filters.modalidad[0]).includes('presencial')?['1','2','3']:filters.modalidad.length===1&&normalize(filters.modalidad[0]).includes('virtual')?['1','2']:['1','2','3'])}
     {field('docente','Docente',uniq('docente'))}
-    <button className="ghost" onClick={()=>setFilters({periodo:'',programa:'',modalidad:'',bloque:'',corte:'',docente:''})}><FilterX size={16}/>Limpiar</button>
+    <button className="ghost" onClick={()=>setFilters({periodo:[],programa:[],modalidad:[],bloque:[],corte:[],docente:[]})}><FilterX size={16}/>Limpiar</button>
   </div>
 }
 
@@ -726,7 +726,7 @@ function Dashboard({profile}){
   const [editingTeacherObservation,setEditingTeacherObservation]=useState(null)
   const [savingTeacherObservation,setSavingTeacherObservation]=useState(false)
   const deleteFollowupLock=useRef(false)
-  const [filters,setFilters]=useState({periodo:'',programa:'',modalidad:'',bloque:'',corte:'',docente:''})
+  const [filters,setFilters]=useState({periodo:[],programa:[],modalidad:[],bloque:[],corte:[],docente:[]})
   const [studentStatus,setStudentStatus]=useState('todos')
   const [studentSearch,setStudentSearch]=useState('')
   const [studentSort,setStudentSort]=useState('alfabetico')
@@ -875,14 +875,18 @@ function Dashboard({profile}){
   },[data,profile?.role,profile?.teacher_name,profile?.full_name])
 
   const filtered=useMemo(()=>scopedData.filter(r=>Object.entries(filters).every(([k,v])=>{
-    if(!v)return true
+    const selected=Array.isArray(v)?v.filter(Boolean):String(v||'').trim()?[String(v).trim()]:[]
+    if(!selected.length)return true
     if(k==='programa'){
-      const selectedCode=programCode(v)
       const recordCode=programCode(r.programa)
-      if(selectedCode&&recordCode)return selectedCode===recordCode
-      return String(r.programa||'').trim()===String(v).trim()
+      return selected.some(item=>{
+        const selectedCode=programCode(item)
+        if(selectedCode&&recordCode)return selectedCode===recordCode
+        return String(r.programa||'').trim()===String(item).trim()
+      })
     }
-    return String(r[k]||'').trim()===String(v).trim()
+    const recordValue=String(r[k]||'').trim()
+    return selected.some(item=>recordValue===String(item).trim())
   })),[scopedData,filters])
   const reportable=filtered.filter(r=>!r.sinReporte)
   const finalRows=filtered.filter(r=>r.esResultadoFinal && r.notaFinalValida)
@@ -1026,7 +1030,7 @@ function Dashboard({profile}){
 
   // Las notas pendientes se consultan únicamente cuando el usuario selecciona
   // un periodo. Sin filtro de periodo no se mezclan pendientes históricos.
-  const pendingNotesRows=filters.periodo ? filtered
+  const pendingNotesRows=filters.periodo.length ? filtered
     .filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
     .map(r=>{
       const esperado=expectedEvaluationPercentage(r)
@@ -1035,7 +1039,7 @@ function Dashboard({profile}){
     })
     .filter(r=>r.pendiente) : []
 
-  const currentAcademicRows=(filters.periodo?filtered:finalRows).filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
+  const currentAcademicRows=(filters.periodo.length?filtered:finalRows).filter(r=>latestAcademicProgress.get(academicProgressKey(r))===r)
   const currentCompleteRows=currentAcademicRows.filter(r=>{
     const esperado=expectedEvaluationPercentage(r)
     return esperado!==null && Number(r.porcentaje||0)>=esperado
