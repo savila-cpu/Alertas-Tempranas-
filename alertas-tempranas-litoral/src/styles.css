@@ -211,3 +211,54 @@ tbody tr:hover{background:#faf8ff}
 
 .sticky-right-col{position:sticky;right:0;z-index:4;background:#fff;min-width:48px;text-align:center}
 thead .sticky-right-col{z-index:6;background:#f7f3ff!important}
+
+
+/* Ruta académica ETDH */
+.etdh-plan-head{align-items:flex-end;gap:18px;flex-wrap:wrap}
+.etdh-plan-select{margin-left:auto;display:flex;flex-direction:column;gap:6px;min-width:min(420px,100%);font-size:12px;color:#746b80}
+.etdh-plan-select select{min-height:42px;border:1px solid #ddd5ed;border-radius:10px;padding:9px 12px;background:#fff;color:#2f2442}
+.etdh-plan-overview{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 18px;background:#faf8fd;border:1px solid #eee8f5;border-radius:14px;margin:8px 0 16px}
+.etdh-plan-overview>div:first-child{display:flex;flex-direction:column;gap:4px}
+.etdh-plan-overview span,.etdh-plan-overview small{font-size:12px;color:#7d748b}
+.etdh-plan-overview strong{font-size:22px;color:#373636}
+.etdh-plan-progress-wrap{min-width:280px;display:flex;flex-direction:column;gap:6px}
+.etdh-plan-progress{height:9px;background:#ebe5f4;border-radius:999px;overflow:hidden}
+.etdh-plan-progress span{display:block;height:100%;background:linear-gradient(90deg,#553783,#E6196B);border-radius:inherit}
+.etdh-current-module{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:24px;padding:20px 22px;border:1px solid #dfd5ee;border-radius:18px;background:linear-gradient(135deg,#f7f3fb,#fff)}
+.etdh-current-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#E6196B}
+.etdh-current-main h3{margin:5px 0 6px;font-size:24px;color:#373636}
+.etdh-current-main p{margin:0 0 12px;color:#746b80}
+.etdh-current-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.etdh-current-meta span,.etdh-current-meta b{font-size:12px;border-radius:999px;padding:6px 9px}
+.etdh-current-meta span{background:#efeaf7;color:#553783}
+.etdh-current-meta b{background:#fce8f0;color:#b41455}
+.etdh-current-progress{display:flex;flex-direction:column;justify-content:center;gap:7px}
+.etdh-current-progress>strong{font-size:34px;line-height:1;color:#553783}
+.etdh-current-progress>span,.etdh-current-progress>small{font-size:12px;color:#746b80}
+.etdh-current-progress>div{height:10px;background:#ece6f4;border-radius:999px;overflow:hidden}
+.etdh-current-progress>div i{display:block;height:100%;background:#E6196B;border-radius:inherit}
+.etdh-route{display:flex;gap:0;overflow-x:auto;padding:24px 2px 14px;scrollbar-width:thin}
+.etdh-route-item{position:relative;display:grid;grid-template-columns:42px 210px 34px;align-items:start;flex:0 0 auto;min-width:286px}
+.etdh-route-node{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid #d8d0e4;background:#fff;color:#8a8297;z-index:2}
+.etdh-route-card{min-height:132px;border:1px solid #e8e1f2;border-radius:14px;padding:13px 14px;background:#fff}
+.etdh-route-card h4{margin:8px 0 8px;font-size:14px;line-height:1.35;color:#373636}
+.etdh-route-card p{margin:0;font-size:11px;line-height:1.45;color:#81778e}
+.etdh-route-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.etdh-route-top span,.etdh-route-top b{font-size:10px}
+.etdh-route-top span{color:#51598F;text-transform:uppercase;font-weight:800;letter-spacing:.04em}
+.etdh-route-top b{border-radius:999px;padding:4px 7px;background:#f1edf7;color:#756b84}
+.etdh-route-line{height:2px;background:#ddd5e8;margin-top:18px;width:34px}
+.etdh-route-item.is-done .etdh-route-node{background:#553783;border-color:#553783;color:#fff}
+.etdh-route-item.is-done .etdh-route-card{background:#fbfafd}
+.etdh-route-item.is-current .etdh-route-node{background:#E6196B;border-color:#E6196B;color:#fff;box-shadow:0 0 0 5px rgba(230,25,107,.1)}
+.etdh-route-item.is-current .etdh-route-card{border:2px solid #E6196B;background:#fff9fb}
+.etdh-route-item.is-current .etdh-route-top b{background:#fce8f0;color:#b41455}
+.etdh-route-item.is-next .etdh-route-card{background:#fcfbfd}
+.etdh-plan-details{margin-top:12px;border-top:1px solid #eee8f5;padding-top:12px}
+.etdh-plan-details summary{cursor:pointer;color:#553783;font-weight:700;font-size:13px;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.etdh-plan-details summary::-webkit-details-marker{display:none}
+.etdh-plan-details summary:before{content:'▸';transition:transform .15s ease}
+.etdh-plan-details[open] summary:before{transform:rotate(90deg)}
+.etdh-plan-table{margin-top:14px}
+@media(max-width:900px){.etdh-current-module{grid-template-columns:1fr}.etdh-plan-progress-wrap{min-width:0;width:100%}.etdh-plan-overview{align-items:flex-start;flex-direction:column}.etdh-plan-select{margin-left:0;width:100%}}
+@media(max-width:650px){.etdh-route-item{grid-template-columns:38px 190px 24px;min-width:252px}.etdh-route-card{min-height:145px}.etdh-plan-card{padding-left:14px;padding-right:14px}}
