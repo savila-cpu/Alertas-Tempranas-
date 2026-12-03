@@ -11,6 +11,7 @@ import TeacherProfile from './TeacherProfile'
 import ETDHPanel from './ETDHPanel'
 import AcademicReport from './AcademicReport'
 import SortableTable from './SortableTable'
+import StyledSelect from './StyledSelect'
 import './styles.css'
 
 const SHEET_ID = '1PCA-H_KFyTOb_d1ry35dtDkYcCBIEshtDlyP3WSM1OU'
@@ -441,7 +442,7 @@ function AdminUsers(){
       <form className="grid-form" onSubmit={createUser}>
         <div><label>Nombre</label><input value={name} onChange={e=>setName(e.target.value)} required/></div>
         <div><label>Correo</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></div>
-        <div><label>Rol</label><select value={role} onChange={e=>setRole(e.target.value)}><option value="viewer">Consulta</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></select></div>
+        <div><label>Rol</label><StyledSelect value={role} onChange={e=>setRole(e.target.value)}><option value="viewer">Consulta</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></StyledSelect></div>
         <div className="invite-note"><label>Acceso</label><p className="muted">El usuario recibirá un correo de invitación y creará su propia contraseña.</p></div>
         <button className="primary" disabled={busy}>{busy?'Enviando…':'Crear usuario y enviar invitación'}</button>
       </form>
@@ -482,7 +483,7 @@ function AdminUsers(){
           empty={loading?'Cargando usuarios…':'No hay usuarios registrados.'}
           columns={[
             {key:'full_name',label:'Usuario',sortValue:u=>u.full_name||u.email||'',render:u=><><strong>{u.full_name||'Sin nombre'}</strong><div className="muted user-email">{u.email}</div></>},
-            {key:'role',label:'Rol',render:u=><select className="role-select" value={u.role} disabled={actionBusy===u.id+'role'} onChange={e=>changeRole(u.id,e.target.value)}><option value="viewer">Consulta</option><option value="docente">Docente</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></select>},
+            {key:'role',label:'Rol',render:u=><StyledSelect className="role-select" value={u.role} disabled={actionBusy===u.id+'role'} onChange={e=>changeRole(u.id,e.target.value)}><option value="viewer">Consulta</option><option value="docente">Docente</option><option value="bienestar">Bienestar</option><option value="coordinator">Coordinación</option><option value="admin">Administrador</option></StyledSelect>},
             {key:'status',label:'Estado',sortValue:u=>status(u).label,render:u=><span className={'status-badge '+status(u).cls}>{status(u).label}</span>},
             {key:'last_sign_in_at',label:'Último ingreso',sortValue:u=>u.last_sign_in_at||'',render:u=>u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-CO'):'—'},
             {key:'actions',label:'Acciones',sortable:false,render:u=><div className="user-actions"><button className="ghost small" disabled={actionBusy===u.id+'reset'} onClick={()=>resetAccess(u)}>Restablecer acceso</button><button className={'ghost small '+(u.disabled?'success-action':'danger-action')} disabled={actionBusy===u.id+'access'} onClick={()=>toggleAccess(u)}>{u.disabled?'Reactivar':'Desactivar'}</button></div>}
@@ -495,7 +496,7 @@ function AdminUsers(){
 
 function FilterBar({data,filters,setFilters}){
   const uniq=k=>[...new Set(data.map(x=>String(x[k]??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
-  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><select value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v}>{v}</option>)}</select><ChevronDown size={15}/></div></label>
+  const field=(k,label,items)=> <label className="filter-field">{label}<div className="select-wrap"><StyledSelect value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{items.map(v=><option key={v}>{v}</option>)}</StyledSelect><ChevronDown size={15}/></div></label>
   return <div className="filters card">
     <div className="filter-title"><Search size={17}/><b>Filtros</b></div>
     {field('periodo','Periodo',uniq('periodo').filter(x=>['2026-1','2026-2'].includes(x)||!/^2025/.test(x)))}
@@ -1136,19 +1137,19 @@ function Dashboard({profile}){
               <div><h2>Riesgo por bloque y corte</h2><p className="muted">Comparativo interactivo de estudiantes únicos en riesgo. Usa los filtros para explorar cada grupo.</p></div>
               <div className="risk-chart-controls">
                 <label>Modalidad
-                  <select value={riskChartModality} onChange={e=>{setRiskChartModality(e.target.value);setRiskChartBlock('');setRiskChartHover(null)}}>
+                  <StyledSelect value={riskChartModality} onChange={e=>{setRiskChartModality(e.target.value);setRiskChartBlock('');setRiskChartHover(null)}}>
                     <option value="">Todas</option><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option>
-                  </select>
+                  </StyledSelect>
                 </label>
                 <label>Bloque
-                  <select value={riskChartBlock} disabled={riskChartModality==='Presencial'} onChange={e=>{setRiskChartBlock(e.target.value);setRiskChartHover(null)}}>
+                  <StyledSelect value={riskChartBlock} disabled={riskChartModality==='Presencial'} onChange={e=>{setRiskChartBlock(e.target.value);setRiskChartHover(null)}}>
                     <option value="">Todos</option>{riskChartBlocks.map(b=><option key={b} value={b}>Bloque {b}</option>)}
-                  </select>
+                  </StyledSelect>
                 </label>
                 <label>Variable
-                  <select value={riskChartMetric} onChange={e=>{setRiskChartMetric(e.target.value);setRiskChartHover(null)}}>
+                  <StyledSelect value={riskChartMetric} onChange={e=>{setRiskChartMetric(e.target.value);setRiskChartHover(null)}}>
                     <option value="pct">% en riesgo</option><option value="risk">Estudiantes en riesgo</option>
-                  </select>
+                  </StyledSelect>
                 </label>
               </div>
             </div>
@@ -1224,18 +1225,18 @@ function Dashboard({profile}){
         <div className="page-title compact"><div><h1>Estudiantes</h1><p>Consulta de pérdidas definitivas del semestre. Virtual consolida los resultados finales de los bloques 1 y 2; Presencial toma el corte 3 definitivo.</p></div></div>
         <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'end',marginBottom:18}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:230}}>Situación académica
-            <select value={studentStatus} onChange={e=>setStudentStatus(e.target.value)}>
+            <StyledSelect value={studentStatus} onChange={e=>setStudentStatus(e.target.value)}>
               <option value="todos">Todos</option>
               <option value="perdidas">Con asignaturas perdidas</option>
               <option value="sin_perdidas">Sin asignaturas perdidas</option>
               <option value="pendientes">Sin evaluación reportada</option>
-            </select>
+            </StyledSelect>
           </label>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:230}}>Ordenar por
-            <select value={studentSort} onChange={e=>setStudentSort(e.target.value)}>
+            <StyledSelect value={studentSort} onChange={e=>setStudentSort(e.target.value)}>
               <option value="alfabetico">Orden alfabético</option>
               <option value="perdidas_desc">Mayor a menor asignaturas perdidas</option>
-            </select>
+            </StyledSelect>
           </label>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:250}}>Buscar estudiante
             <input type="search" placeholder="Nombre o identificación" value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} style={{padding:'11px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
@@ -1249,10 +1250,10 @@ function Dashboard({profile}){
       {tab==='programas'&&<section className="card page-card"><div className="page-title compact"><div><h1>Programas</h1><p>Consolidado de todos los estudiantes registrados, incluidos los que no presentan alerta.</p></div></div>
         <div style={{display:'flex',gap:14,alignItems:'end',marginBottom:18,flexWrap:'wrap'}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Ordenar por
-            <select value={programSort} onChange={e=>setProgramSort(e.target.value)}>
+            <StyledSelect value={programSort} onChange={e=>setProgramSort(e.target.value)}>
               <option value="riesgo_desc">Mayor a menor estudiantes con pérdidas</option>
               <option value="alfabetico">Orden alfabético</option>
-            </select>
+            </StyledSelect>
           </label>
         </div>
         <SimpleTable columns={[
@@ -1287,10 +1288,10 @@ function Dashboard({profile}){
         <section className="card page-card"><div className="page-title compact"><div><h1>Docentes</h1><p>Consulta académica y acceso al perfil personal y profesional de cada profesor.</p></div></div>
           <div style={{display:'flex',gap:14,alignItems:'end',marginBottom:18,flexWrap:'wrap'}}>
             <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Ordenar por
-              <select value={teacherSort} onChange={e=>setTeacherSort(e.target.value)}>
+              <StyledSelect value={teacherSort} onChange={e=>setTeacherSort(e.target.value)}>
                 <option value="riesgo_desc">Mayor a menor estudiantes con pérdidas</option>
                 <option value="alfabetico">Orden alfabético</option>
-              </select>
+              </StyledSelect>
             </label>
           </div>
           <SimpleTable columns={[
@@ -1305,10 +1306,10 @@ function Dashboard({profile}){
       {tab==='asignaturas'&&<section className="card page-card"><div className="page-title compact"><div><h1>Asignaturas</h1><p>Listado de asignaturas agrupadas según equivalencias académicas definidas.</p></div></div>
         <div style={{display:'flex',gap:14,alignItems:'end',marginBottom:18,flexWrap:'wrap'}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Ordenar por
-            <select value={subjectSort} onChange={e=>setSubjectSort(e.target.value)}>
+            <StyledSelect value={subjectSort} onChange={e=>setSubjectSort(e.target.value)}>
               <option value="riesgo_desc">Mayor a menor estudiantes en riesgo</option>
               <option value="alfabetico">Orden alfabético</option>
-            </select>
+            </StyledSelect>
           </label>
         </div>
         <SimpleTable columns={[{key:'name',label:'Asignatura unificada'},{key:'variants',label:'Denominaciones incluidas'},{key:'students',label:'Estudiantes evaluados'},{key:'riskStudents',label:'Estudiantes con pérdidas'},{key:'pct',label:'% con pérdidas'}]} rows={sortedSubjectRows}/>
@@ -1329,18 +1330,18 @@ function Dashboard({profile}){
         </div>
         <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'end',marginBottom:18}}>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Programa
-            <select value={pendingProgram} onChange={e=>{setPendingProgram(e.target.value);setPendingTeacher('')}}>
+            <StyledSelect value={pendingProgram} onChange={e=>{setPendingProgram(e.target.value);setPendingTeacher('')}}>
               <option value="">Todos</option>
               {pendingPrograms.map(p=><option key={p} value={p}>{p}</option>)}
-            </select>
+            </StyledSelect>
           </label>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:260}}>Docente
-            <select value={pendingTeacher} onChange={e=>setPendingTeacher(e.target.value)}>
+            <StyledSelect value={pendingTeacher} onChange={e=>setPendingTeacher(e.target.value)}>
               <option value="">Todos</option>
               {pendingTeachers
                 .filter(t=>!pendingProgram || pendingNotesRows.some(r=>r.programa===pendingProgram && r.docente===t))
                 .map(t=><option key={t} value={t}>{t}</option>)}
-            </select>
+            </StyledSelect>
           </label>
           <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:280}}>Buscar
             <input type="search" placeholder="Estudiante, docente, programa o asignatura" value={pendingNotesSearch} onChange={e=>setPendingNotesSearch(e.target.value)} style={{padding:'11px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
@@ -1379,7 +1380,7 @@ function Dashboard({profile}){
         </div>
         {followupNotice&&<div className="banner info" role="status">{followupNotice}</div>}
         {followupError&&<div className="banner danger" role="alert">{followupError}</div>}
-        {editingFollowup&&<form className="card page-card" onSubmit={saveFollowup} style={{margin:"16px 0",border:"2px solid #8e72de"}}><h2>Seguimiento: {editingFollowup.estudiante}</h2><label>Estado</label><select value={editingFollowup.estado} onChange={e=>setEditingFollowup(v=>({...v,estado:e.target.value}))}>{['Sin seguimiento','Contactado','No contactado','Sin respuesta','No interesado','Plan de mejoramiento acordado','En seguimiento','Remitido a coordinación','Caso cerrado'].map(x=><option key={x} value={x}>{x}</option>)}</select><label style={{display:'block',marginTop:12}}>Observaciones</label><textarea rows={4} style={{width:'100%',padding:12,border:'1px solid #ddd5ed',borderRadius:10}} value={editingFollowup.observaciones} onChange={e=>setEditingFollowup(v=>({...v,observaciones:e.target.value}))}/><div style={{display:'flex',gap:10,marginTop:12}}><button className="primary inline" type="submit" disabled={savingFollowup||Boolean(deletingFollowup)||!editingFollowup.key}>{savingFollowup?'Guardando…':'Guardar seguimiento'}</button><button type="button" className="refresh" disabled={Boolean(deletingFollowup)} onClick={()=>setEditingFollowup(null)}>Cancelar</button></div></form>}
+        {editingFollowup&&<form className="card page-card" onSubmit={saveFollowup} style={{margin:"16px 0",border:"2px solid #8e72de"}}><h2>Seguimiento: {editingFollowup.estudiante}</h2><label>Estado</label><StyledSelect value={editingFollowup.estado} onChange={e=>setEditingFollowup(v=>({...v,estado:e.target.value}))}>{['Sin seguimiento','Contactado','No contactado','Sin respuesta','No interesado','Plan de mejoramiento acordado','En seguimiento','Remitido a coordinación','Caso cerrado'].map(x=><option key={x} value={x}>{x}</option>)}</StyledSelect><label style={{display:'block',marginTop:12}}>Observaciones</label><textarea rows={4} style={{width:'100%',padding:12,border:'1px solid #ddd5ed',borderRadius:10}} value={editingFollowup.observaciones} onChange={e=>setEditingFollowup(v=>({...v,observaciones:e.target.value}))}/><div style={{display:'flex',gap:10,marginTop:12}}><button className="primary inline" type="submit" disabled={savingFollowup||Boolean(deletingFollowup)||!editingFollowup.key}>{savingFollowup?'Guardando…':'Guardar seguimiento'}</button><button type="button" className="refresh" disabled={Boolean(deletingFollowup)} onClick={()=>setEditingFollowup(null)}>Cancelar</button></div></form>}
         {editingTeacherObservation&&<form className="card page-card" onSubmit={saveTeacherObservation} style={{margin:"16px 0",border:"2px solid #8e72de"}}>
           <h2>Observación docente: {editingTeacherObservation.estudiante}</h2>
           <p className="muted">Solo puedes modificar tu observación. Las notas y el estado de Bienestar permanecen en modo consulta.</p>
