@@ -1,211 +1,219 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Plus, RefreshCw, Save, Search, UserPlus, X } from 'lucide-react'
-import { supabase } from './supabase'
+import { Eye, RefreshCw, X } from 'lucide-react'
 import SortableTable from './SortableTable'
 
-const CURRENT_MODULE = 3
+const PASSING_GRADE = 3
+const TRANSVERSALS = ['Competencias comunicativas','Ética','Emprendimiento']
 
-function valueOrBlank(v){
-  return v===null || v===undefined ? '' : v
+function cleanProgram(v){
+  return String(v||'').replace(/-ETDH$/i,'').replace(/^TÉCNICO LABORAL EN /i,'Técnico Laboral en ').trim()
+}
+function cleanSubject(v){
+  return String(v||'').replace(/\s*-\s*ETDH\s*$/i,'').trim()
+}
+function parseCsv(text){
+  const lines=String(text||'').replace(/^\uFEFF/,'').trim().split(/\r?\n/)
+  if(lines.length<2)return []
+  const headers=lines[0].split(',')
+  return lines.slice(1).map(line=>{
+    const vals=[]; let cur=''; let quoted=false
+    for(let i=0;i<line.length;i++){
+      const ch=line[i]
+      if(ch==='"'){
+        if(quoted && line[i+1]==='"'){cur+='"';i++}
+        else quoted=!quoted
+      }else if(ch===','&&!quoted){vals.push(cur);cur=''}
+      else cur+=ch
+    }
+    vals.push(cur)
+    return Object.fromEntries(headers.map((h,i)=>[h,vals[i]??'']))
+  })
+}
+function statusFor(r){
+  const subject=cleanSubject(r.asignatura).toLowerCase()
+  const percentage=Number(r.porcentaje||0)
+  const grade=Number(r.nota||0)
+  if(subject==='emprendimiento')return 'En curso'
+  if(percentage<100)return 'Pendiente'
+  return grade>=PASSING_GRADE?'Aprobó':'Perdió'
+}
+function pillClass(status){
+  if(status==='Perdió')return 'pill red'
+  if(status==='Aprobó')return 'pill'
+  return 'pill'
 }
 
-export default function ETDHPanel({profile}){
-  const canEdit=['admin','coordinator'].includes(profile?.role)
-  const [students,setStudents]=useState([])
-  const [grades,setGrades]=useState([])
+export default function ETDHPanel(){
+  const [data,setData]=useState([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
-  const [notice,setNotice]=useState('')
   const [program,setProgram]=useState('')
-  const [moduleNumber,setModuleNumber]=useState(CURRENT_MODULE)
+  const [subject,setSubject]=useState('')
+  const [status,setStatus]=useState('')
   const [search,setSearch]=useState('')
-  const [showStudentForm,setShowStudentForm]=useState(false)
-  const [newStudent,setNewStudent]=useState({document:'',full_name:'',program:'',status:'Activo'})
-  const [editing,setEditing]=useState(null)
-  const [saving,setSaving]=useState(false)
+  const [selectedStudent,setSelectedStudent]=useState(null)
 
   async function load(){
     setLoading(true);setError('')
-    const [{data:studentRows,error:studentError},{data:gradeRows,error:gradeError}]=await Promise.all([
-      supabase.from('etdh_students').select('*').order('full_name'),
-      supabase.from('etdh_module_grades').select('*')
-    ])
-    setLoading(false)
-    if(studentError||gradeError){
-      const message=studentError?.message||gradeError?.message||'No se pudo consultar ETDH.'
-      if(String(message).toLowerCase().includes('etdh_')){
-        setError('El módulo ETDH aún no está activado en Supabase. Ejecuta el script de configuración una sola vez.')
-      }else setError('No se pudo cargar ETDH: '+message)
-      return
-    }
-    setStudents(studentRows||[])
-    setGrades(gradeRows||[])
+    try{
+      const res=await fetch('/etdh.csv',{cache:'no-store'})
+      if(!res.ok)throw new Error('HTTP '+res.status)
+      const rows=parseCsv(await res.text()).map(r=>({
+        ...r,
+        programa:cleanProgram(r.programa),
+        asignatura:cleanSubject(r.asignatura),
+        nota:Number(r.nota||0),
+        porcentaje:Number(r.porcentaje||0),
+        estado:statusFor(r)
+      }))
+      setData(rows)
+    }catch(e){
+      setData([])
+      setError('No fue posible cargar la base ETDH: '+e.message)
+    }finally{setLoading(false)}
   }
 
   useEffect(()=>{load()},[])
 
-  const programs=useMemo(()=>[...new Set(students.map(x=>x.program).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[students])
+  const programs=useMemo(()=>[...new Set(data.map(r=>r.programa).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[data])
+  const subjects=useMemo(()=>[...new Set(data.map(r=>r.asignatura).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[data])
 
-  const gradeMap=useMemo(()=>{
+  const filtered=useMemo(()=>data.filter(r=>{
+    if(program&&r.programa!==program)return false
+    if(subject&&r.asignatura!==subject)return false
+    if(status&&r.estado!==status)return false
+    const q=search.trim().toLowerCase()
+    if(!q)return true
+    return [r.estudiante,r.documento,r.programa,r.asignatura,r.docente].some(v=>String(v||'').toLowerCase().includes(q))
+  }),[data,program,subject,status,search])
+
+  const studentIds=new Set(filtered.map(r=>r.documento).filter(Boolean))
+  const lostStudentIds=new Set(filtered.filter(r=>r.estado==='Perdió').map(r=>r.documento).filter(Boolean))
+  const pendingStudentIds=new Set(filtered.filter(r=>r.estado==='Pendiente').map(r=>r.documento).filter(Boolean))
+
+  const subjectSummary=useMemo(()=>subjects.map(name=>{
+    const rows=data.filter(r=>r.asignatura===name)
+    const completed=rows.filter(r=>r.estado==='Aprobó'||r.estado==='Perdió')
+    const approved=rows.filter(r=>r.estado==='Aprobó').length
+    const lost=rows.filter(r=>r.estado==='Perdió').length
+    const pending=rows.filter(r=>r.estado==='Pendiente').length
+    const inProgress=rows.filter(r=>r.estado==='En curso').length
+    const avg=completed.length?completed.reduce((s,r)=>s+r.nota,0)/completed.length:null
+    return {name,total:rows.length,approved,lost,pending,inProgress,avg}
+  }),[data,subjects])
+
+  const programSummary=useMemo(()=>programs.map(name=>{
+    const rows=data.filter(r=>r.programa===name)
+    const students=new Set(rows.map(r=>r.documento))
+    const lostStudents=new Set(rows.filter(r=>r.estado==='Perdió').map(r=>r.documento))
+    const approved=rows.filter(r=>r.estado==='Aprobó').length
+    const lost=rows.filter(r=>r.estado==='Perdió').length
+    const pending=rows.filter(r=>r.estado==='Pendiente').length
+    const inProgress=rows.filter(r=>r.estado==='En curso').length
+    return {name,students:students.size,lostStudents:lostStudents.size,approved,lost,pending,inProgress}
+  }),[data,programs])
+
+  const studentRows=useMemo(()=>{
     const m=new Map()
-    grades.forEach(g=>m.set(g.student_id+'||'+g.module_number,g))
-    return m
-  },[grades])
-
-  const rows=useMemo(()=>students
-    .filter(s=>!program||s.program===program)
-    .filter(s=>{
-      const q=search.trim().toLowerCase()
-      return !q||s.full_name.toLowerCase().includes(q)||s.document.toLowerCase().includes(q)||s.program.toLowerCase().includes(q)
-    })
-    .map(s=>{
-      const g=gradeMap.get(s.id+'||'+moduleNumber)
-      const fields=[g?.aplicativo,g?.formativo,g?.cognitivo]
-      const completed=fields.every(v=>v!==null&&v!==undefined&&String(v)!=='')
-      return {...s,grade:g||null,completed}
-    }),[students,program,search,moduleNumber,gradeMap])
-
-  const total=rows.length
-  const completed=rows.filter(r=>r.completed).length
-  const pending=total-completed
-
-  async function addStudent(e){
-    e.preventDefault()
-    if(!canEdit)return
-    setSaving(true);setError('');setNotice('')
-    const payload={
-      document:newStudent.document.trim(),
-      full_name:newStudent.full_name.trim(),
-      program:newStudent.program.trim(),
-      status:newStudent.status,
-      updated_at:new Date().toISOString()
+    for(const r of filtered){
+      if(!m.has(r.documento))m.set(r.documento,{_key:r.documento,estudiante:r.estudiante,documento:r.documento,programa:r.programa,aprobadas:0,perdidas:0,pendientes:0,enCurso:0})
+      const s=m.get(r.documento)
+      if(r.estado==='Aprobó')s.aprobadas++
+      if(r.estado==='Perdió')s.perdidas++
+      if(r.estado==='Pendiente')s.pendientes++
+      if(r.estado==='En curso')s.enCurso++
     }
-    const {error}=await supabase.from('etdh_students').insert(payload)
-    setSaving(false)
-    if(error){setError('No se pudo crear el estudiante: '+error.message);return}
-    setNewStudent({document:'',full_name:'',program:'',status:'Activo'})
-    setShowStudentForm(false)
-    setNotice('Estudiante ETDH agregado correctamente.')
-    await load()
-  }
+    return [...m.values()].sort((a,b)=>b.perdidas-a.perdidas||a.estudiante.localeCompare(b.estudiante,'es'))
+  },[filtered])
 
-  function openGrade(row){
-    const g=row.grade||{}
-    setEditing({
-      student_id:row.id,
-      estudiante:row.full_name,
-      program:row.program,
-      module_number:moduleNumber,
-      module_name:g.module_name||'',
-      aplicativo:valueOrBlank(g.aplicativo),
-      formativo:valueOrBlank(g.formativo),
-      cognitivo:valueOrBlank(g.cognitivo),
-      observations:g.observations||''
-    })
-    setNotice('');setError('')
-  }
-
-  async function saveGrade(e){
-    e.preventDefault()
-    if(!canEdit||!editing)return
-    setSaving(true);setError('');setNotice('')
-    const parse=v=>String(v).trim()===''?null:Number(v)
-    const payload={
-      student_id:editing.student_id,
-      module_number:Number(editing.module_number),
-      module_name:editing.module_name.trim()||null,
-      aplicativo:parse(editing.aplicativo),
-      formativo:parse(editing.formativo),
-      cognitivo:parse(editing.cognitivo),
-      observations:editing.observations.trim(),
-      updated_by:profile?.id||null,
-      updated_at:new Date().toISOString()
-    }
-    const {error}=await supabase.from('etdh_module_grades').upsert(payload,{onConflict:'student_id,module_number'})
-    setSaving(false)
-    if(error){setError('No se pudieron guardar las notas: '+error.message);return}
-    setEditing(null)
-    setNotice('Seguimiento del módulo guardado correctamente.')
-    await load()
-  }
+  const studentDetail=useMemo(()=>selectedStudent?data.filter(r=>r.documento===selectedStudent.documento).sort((a,b)=>a.asignatura.localeCompare(b.asignatura,'es')):[],[selectedStudent,data])
 
   return <section className="etdh-page">
     <div className="page-title">
       <div>
         <h1>ETDH · Técnicos Laborales</h1>
-        <p>Seguimiento modular independiente de los programas técnicos laborales.</p>
+        <p>Seguimiento académico de los módulos transversales · Periodo 2026-2</p>
       </div>
       <button className="refresh" type="button" onClick={load}><RefreshCw size={16}/>Actualizar</button>
     </div>
 
     <div className="etdh-banner card">
-      <div><span>Módulo actual</span><strong>3</strong></div>
-      <p>ETDH maneja un solo corte por módulo. El cargue esperado de notas es <b>100%</b> y se controla mediante los parámetros <b>Aplicativo, Formativo y Cognitivo</b>.</p>
+      <div><span>Módulos transversales</span><strong>3</strong></div>
+      <p><b>Competencias Comunicativas, Ética y Emprendimiento.</b> Cada curso tiene una sola nota de 0,0 a 5,0. Se aprueba con <b>3,0 o más</b>. Emprendimiento está actualmente <b>En curso</b> y sus notas en 0 no se consideran pérdida.</p>
     </div>
 
-    <div className="stats etdh-stats">
-      <div className="card stat"><span>Estudiantes</span><strong>{total}</strong><small>en la selección actual</small></div>
-      <div className="card stat"><span>Cargue completo</span><strong>{completed}</strong><small>100% de los 3 parámetros registrados</small></div>
-      <div className="card stat risk"><span>Pendientes</span><strong>{pending}</strong><small>falta al menos un parámetro</small></div>
-      <div className="card stat"><span>Módulo consultado</span><strong>{moduleNumber}</strong><small>{moduleNumber===CURRENT_MODULE?'módulo actual':'módulo histórico'}</small></div>
-    </div>
-
-    {notice&&<div className="banner info">{notice}</div>}
     {error&&<div className="banner danger">{error}</div>}
 
-    <section className="card page-card">
-      <div className="section-head">
-        <div><h2>Seguimiento de estudiantes</h2><p className="muted">Consulta el avance de cargue del módulo seleccionado.</p></div>
-        {canEdit&&<button className="primary inline" type="button" onClick={()=>setShowStudentForm(v=>!v)}>{showStudentForm?<X size={16}/>:<UserPlus size={16}/>} {showStudentForm?'Cerrar':'Agregar estudiante'}</button>}
-      </div>
+    <div className="stats etdh-stats">
+      <div className="card stat"><span>Estudiantes</span><strong>{studentIds.size}</strong><small>en el filtro actual</small></div>
+      <div className="card stat"><span>Programas</span><strong>{new Set(filtered.map(r=>r.programa)).size}</strong><small>técnicos laborales</small></div>
+      <div className="card stat risk"><span>Estudiantes con pérdidas</span><strong>{lostStudentIds.size}</strong><small>nota definitiva menor a 3,0</small></div>
+      <div className="card stat"><span>Pendientes</span><strong>{pendingStudentIds.size}</strong><small>curso cerrado sin 100% cargado</small></div>
+    </div>
 
-      {showStudentForm&&<form className="etdh-student-form" onSubmit={addStudent}>
-        <label>Identificación<input required value={newStudent.document} onChange={e=>setNewStudent(v=>({...v,document:e.target.value}))}/></label>
-        <label>Nombre completo<input required value={newStudent.full_name} onChange={e=>setNewStudent(v=>({...v,full_name:e.target.value}))}/></label>
-        <label>Programa técnico laboral<input required value={newStudent.program} onChange={e=>setNewStudent(v=>({...v,program:e.target.value}))}/></label>
-        <label>Estado<select value={newStudent.status} onChange={e=>setNewStudent(v=>({...v,status:e.target.value}))}><option>Activo</option><option>Inactivo</option><option>Retirado</option><option>Finalizado</option></select></label>
-        <button className="primary inline" disabled={saving}><Plus size={16}/>{saving?'Guardando…':'Crear estudiante'}</button>
-      </form>}
-
-      <div className="etdh-filters">
-        <label>Programa<select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos</option>{programs.map(p=><option key={p}>{p}</option>)}</select></label>
-        <label>Módulo<select value={moduleNumber} onChange={e=>setModuleNumber(Number(e.target.value))}>{Array.from({length:12},(_,i)=>i+1).map(n=><option key={n} value={n}>Módulo {n}{n===CURRENT_MODULE?' · actual':''}</option>)}</select></label>
-        <label className="etdh-search">Buscar<div><Search size={16}/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nombre, identificación o programa"/></div></label>
-      </div>
-
-      <div className="etdh-table-wrap">
-        <SortableTable
-          className="data-table etdh-table"
-          rows={rows}
-          rowKey={r=>r.id}
-          empty={loading?'Cargando…':'No hay estudiantes ETDH para los filtros seleccionados.'}
-          columns={[
-            {key:'full_name',label:'Estudiante',render:r=><><strong>{r.full_name}</strong><div className="muted">{r.document}</div></>},
-            {key:'program',label:'Programa'},
-            {key:'aplicativo',label:'Aplicativo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.aplicativo),render:r=>valueOrBlank(r.grade?.aplicativo)===''?'—':r.grade.aplicativo},
-            {key:'formativo',label:'Formativo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.formativo),render:r=>valueOrBlank(r.grade?.formativo)===''?'—':r.grade.formativo},
-            {key:'cognitivo',label:'Cognitivo',numeric:true,sortValue:r=>valueOrBlank(r.grade?.cognitivo),render:r=>valueOrBlank(r.grade?.cognitivo)===''?'—':r.grade.cognitivo},
-            {key:'completed',label:'Cargue',sortValue:r=>r.completed?1:0,render:r=><span className={'status-badge '+(r.completed?'on':'pending')}>{r.completed?'100% completo':'Pendiente'}</span>},
-            {key:'observations',label:'Observaciones',sortValue:r=>r.grade?.observations||'',render:r=>r.grade?.observations||'—'},
-            ...(canEdit?[{key:'action',label:'Acción',sortable:false,render:r=><button type="button" className="refresh" onClick={()=>openGrade(r)}>Editar notas</button>}]:[])
-          ]}
-        />
-      </div>
+    <section className="card page-card" style={{marginTop:18}}>
+      <div className="section-head"><div><h2>Estado de los módulos transversales</h2><p className="muted">Resumen de resultados por curso transversal.</p></div></div>
+      <SortableTable rows={subjectSummary} columns={[
+        {key:'name',label:'Módulo transversal'},
+        {key:'total',label:'Registros',numeric:true},
+        {key:'approved',label:'Aprobados',numeric:true},
+        {key:'lost',label:'Reprobados',numeric:true},
+        {key:'pending',label:'Pendientes',numeric:true},
+        {key:'inProgress',label:'En curso',numeric:true},
+        {key:'avg',label:'Promedio',numeric:true,render:r=>r.avg===null?'—':r.avg.toFixed(2)}
+      ]}/>
     </section>
 
-    {editing&&<section className="card page-card etdh-edit-card">
-      <div className="section-head"><div><h2>Notas · {editing.estudiante}</h2><p className="muted">{editing.program} · Módulo {editing.module_number}</p></div><button type="button" className="ghost small" onClick={()=>setEditing(null)}><X size={16}/>Cerrar</button></div>
-      <form onSubmit={saveGrade}>
-        <div className="etdh-grade-grid">
-          <label>Nombre del módulo<input value={editing.module_name} onChange={e=>setEditing(v=>({...v,module_name:e.target.value}))} placeholder="Opcional"/></label>
-          <label>Aplicativo<input type="number" step="0.01" value={editing.aplicativo} onChange={e=>setEditing(v=>({...v,aplicativo:e.target.value}))}/></label>
-          <label>Formativo<input type="number" step="0.01" value={editing.formativo} onChange={e=>setEditing(v=>({...v,formativo:e.target.value}))}/></label>
-          <label>Cognitivo<input type="number" step="0.01" value={editing.cognitivo} onChange={e=>setEditing(v=>({...v,cognitivo:e.target.value}))}/></label>
+    <section className="card page-card" style={{marginTop:18}}>
+      <div className="section-head"><div><h2>Resultados por programa</h2><p className="muted">Comparativo de estudiantes y resultados ETDH.</p></div></div>
+      <SortableTable rows={programSummary} columns={[
+        {key:'name',label:'Programa'},
+        {key:'students',label:'Estudiantes',numeric:true},
+        {key:'lostStudents',label:'Estudiantes con pérdidas',numeric:true},
+        {key:'approved',label:'Aprobados',numeric:true},
+        {key:'lost',label:'Reprobados',numeric:true},
+        {key:'pending',label:'Pendientes',numeric:true},
+        {key:'inProgress',label:'En curso',numeric:true}
+      ]}/>
+    </section>
+
+    <section className="card page-card" style={{marginTop:18}}>
+      <div className="section-head"><div><h2>Detalle de estudiantes</h2><p className="muted">Consulta los resultados individuales de los módulos transversales.</p></div></div>
+
+      <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:18}}>
+        <select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</select>
+        <select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Todos los módulos</option>{TRANSVERSALS.filter(s=>subjects.some(x=>x.toLowerCase()===s.toLowerCase())).map(s=><option key={s}>{s}</option>)}</select>
+        <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Todos los estados</option><option>Aprobó</option><option>Perdió</option><option>Pendiente</option><option>En curso</option></select>
+        <input type="search" placeholder="Buscar estudiante o identificación" value={search} onChange={e=>setSearch(e.target.value)} style={{minWidth:260,padding:'10px 12px',border:'1px solid #d7d1e4',borderRadius:9}}/>
+      </div>
+
+      <SortableTable rows={studentRows} rowKey={r=>r.documento} empty={loading?'Cargando…':'No hay estudiantes para los filtros seleccionados.'} columns={[
+        {key:'estudiante',label:'Estudiante'},
+        {key:'documento',label:'Identificación'},
+        {key:'programa',label:'Programa'},
+        {key:'aprobadas',label:'Aprobadas',numeric:true},
+        {key:'perdidas',label:'Perdidas',numeric:true,render:r=><span className={r.perdidas?'pill red':'pill'}>{r.perdidas}</span>},
+        {key:'pendientes',label:'Pendientes',numeric:true},
+        {key:'enCurso',label:'En curso',numeric:true},
+        {key:'detalle',label:'',sortable:false,stickyRight:true,render:r=><button type="button" className="detail-eye-btn" title="Ver detalle" onClick={()=>setSelectedStudent(r)}><Eye size={18}/></button>}
+      ]}/>
+    </section>
+
+    {selectedStudent&&<div className="academic-modal-backdrop" onClick={()=>setSelectedStudent(null)}>
+      <div className="academic-modal" onClick={e=>e.stopPropagation()}>
+        <div className="academic-modal-head">
+          <div><h2>{selectedStudent.estudiante}</h2><p>{selectedStudent.documento} · {selectedStudent.programa}</p></div>
+          <button type="button" className="ghost small" onClick={()=>setSelectedStudent(null)}><X size={17}/>Cerrar</button>
         </div>
-        <label className="etdh-observations">Observaciones<textarea rows={4} value={editing.observations} onChange={e=>setEditing(v=>({...v,observations:e.target.value}))}/></label>
-        <div className="etdh-load-note"><BookOpen size={17}/><span>El cargue se marca como <b>100% completo</b> únicamente cuando Aplicativo, Formativo y Cognitivo tienen una nota registrada.</span></div>
-        <button className="primary inline" disabled={saving}><Save size={16}/>{saving?'Guardando…':'Guardar seguimiento'}</button>
-      </form>
-    </section>}
+        <div className="section-head" style={{marginTop:18}}><div><h3>Resultados ETDH</h3><p className="muted">Una nota definitiva por módulo transversal.</p></div></div>
+        <SortableTable rows={studentDetail} columns={[
+          {key:'asignatura',label:'Módulo transversal'},
+          {key:'nota',label:'Nota',numeric:true,render:r=>r.estado==='En curso'?'—':Number(r.nota).toFixed(1)},
+          {key:'porcentaje',label:'% evaluado',numeric:true,render:r=>r.porcentaje+'%'},
+          {key:'estado',label:'Estado',render:r=><span className={pillClass(r.estado)}>{r.estado}</span>},
+          {key:'docente',label:'Docente',render:r=>r.docente||'—'}
+        ]}/>
+      </div>
+    </div>}
   </section>
 }
