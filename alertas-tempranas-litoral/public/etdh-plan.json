@@ -1,0 +1,317 @@
+[
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 1,
+    "tipo": "Transversal",
+    "modulo": "Ética",
+    "horas": 11,
+    "inicio": "2026-09-26",
+    "cierre": "2026-10-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 2,
+    "tipo": "Transversal",
+    "modulo": "Competencias Comunicativas",
+    "horas": 11,
+    "inicio": "2026-10-24",
+    "cierre": "2026-11-14"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 3,
+    "tipo": "Transversal",
+    "modulo": "Emprendimiento",
+    "horas": 11,
+    "inicio": "2026-11-21",
+    "cierre": "2026-12-12"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 4,
+    "tipo": "Transversal",
+    "modulo": "Operación de Herramientas Informáticas",
+    "horas": 34,
+    "inicio": "2027-01-09",
+    "cierre": "2027-01-30"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 5,
+    "tipo": "Específico",
+    "modulo": "Recibo de Mercancía",
+    "horas": 34,
+    "inicio": "2027-02-06",
+    "cierre": "2027-02-27"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 6,
+    "tipo": "Específico",
+    "modulo": "Proceso de Cargue y Descargue de Mercancías",
+    "horas": 34,
+    "inicio": "2027-03-06",
+    "cierre": "2027-03-27"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 7,
+    "tipo": "Específico",
+    "modulo": "Almacenamiento de Mercancías",
+    "horas": 34,
+    "inicio": "2027-04-03",
+    "cierre": "2027-04-24"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 8,
+    "tipo": "Específico",
+    "modulo": "Gestión de Inventarios",
+    "horas": 34,
+    "inicio": "2027-05-01",
+    "cierre": "2027-05-22"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 9,
+    "tipo": "Específico",
+    "modulo": "Preparación de la Carga",
+    "horas": 34,
+    "inicio": "2027-05-29",
+    "cierre": "2027-06-19"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Almacén y Bodega",
+    "orden": 10,
+    "tipo": "Específico",
+    "modulo": "Despacho de Mercancía",
+    "horas": 34,
+    "inicio": "2027-06-26",
+    "cierre": "2027-07-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 1,
+    "tipo": "Transversal",
+    "modulo": "Ética",
+    "horas": 11,
+    "inicio": "2026-09-26",
+    "cierre": "2026-10-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 2,
+    "tipo": "Transversal",
+    "modulo": "Competencias Comunicativas",
+    "horas": 11,
+    "inicio": "2026-10-24",
+    "cierre": "2026-11-14"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 3,
+    "tipo": "Transversal",
+    "modulo": "Emprendimiento",
+    "horas": 11,
+    "inicio": "2026-11-21",
+    "cierre": "2026-12-12"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 4,
+    "tipo": "Específico",
+    "modulo": "Fundamentos del Diseño Gráfico y Representación Visual",
+    "horas": 67,
+    "inicio": "2027-01-09",
+    "cierre": "2027-02-27"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 5,
+    "tipo": "Específico",
+    "modulo": "Edición Digital de Imágenes (Photoshop)",
+    "horas": 67,
+    "inicio": "2027-03-06",
+    "cierre": "2027-04-24"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 6,
+    "tipo": "Específico",
+    "modulo": "Producción de Piezas Gráficas (CorelDRAW / Illustrator)",
+    "horas": 67,
+    "inicio": "2027-05-01",
+    "cierre": "2027-06-19"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar de Diseño Gráfico",
+    "orden": 7,
+    "tipo": "Específico",
+    "modulo": "Preparación y Control del Proceso de Impresión",
+    "horas": 34,
+    "inicio": "2027-06-26",
+    "cierre": "2027-07-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 1,
+    "tipo": "Transversal",
+    "modulo": "Ética",
+    "horas": 11,
+    "inicio": "2026-09-26",
+    "cierre": "2026-10-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 2,
+    "tipo": "Transversal",
+    "modulo": "Competencias Comunicativas",
+    "horas": 11,
+    "inicio": "2026-10-24",
+    "cierre": "2026-11-14"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 3,
+    "tipo": "Transversal",
+    "modulo": "Emprendimiento",
+    "horas": 11,
+    "inicio": "2026-11-21",
+    "cierre": "2026-12-12"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 4,
+    "tipo": "Transversal",
+    "modulo": "Operación de Herramientas Informáticas",
+    "horas": 34,
+    "inicio": "2027-01-09",
+    "cierre": "2027-01-30"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 5,
+    "tipo": "Específico",
+    "modulo": "Fundamentos Contables y Financieros",
+    "horas": 67,
+    "inicio": "2027-02-06",
+    "cierre": "2027-03-27"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 6,
+    "tipo": "Específico",
+    "modulo": "Manejo de Recursos Monetarios",
+    "horas": 34,
+    "inicio": "2027-04-03",
+    "cierre": "2027-04-24"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 7,
+    "tipo": "Específico",
+    "modulo": "Manejo de Costos Operacionales",
+    "horas": 34,
+    "inicio": "2027-05-01",
+    "cierre": "2027-05-22"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 8,
+    "tipo": "Específico",
+    "modulo": "Legislación Tributaria",
+    "horas": 34,
+    "inicio": "2027-05-29",
+    "cierre": "2027-06-19"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Contable y Financiero",
+    "orden": 9,
+    "tipo": "Específico",
+    "modulo": "Elaboración de Informes Financieros",
+    "horas": 34,
+    "inicio": "2027-06-26",
+    "cierre": "2027-07-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 1,
+    "tipo": "Transversal",
+    "modulo": "Ética",
+    "horas": 11,
+    "inicio": "2026-09-26",
+    "cierre": "2026-10-17"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 2,
+    "tipo": "Transversal",
+    "modulo": "Competencias Comunicativas",
+    "horas": 11,
+    "inicio": "2026-10-24",
+    "cierre": "2026-11-14"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 3,
+    "tipo": "Transversal",
+    "modulo": "Emprendimiento",
+    "horas": 11,
+    "inicio": "2026-11-21",
+    "cierre": "2026-12-12"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 4,
+    "tipo": "Transversal",
+    "modulo": "Operación de Herramientas Informáticas",
+    "horas": 34,
+    "inicio": "2027-01-09",
+    "cierre": "2027-01-30"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 5,
+    "tipo": "Específico",
+    "modulo": "Atención al Cliente",
+    "horas": 34,
+    "inicio": "2027-02-06",
+    "cierre": "2027-02-27"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 6,
+    "tipo": "Específico",
+    "modulo": "Elaboración de Documentos",
+    "horas": 67,
+    "inicio": "2027-03-06",
+    "cierre": "2027-04-24"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 7,
+    "tipo": "Específico",
+    "modulo": "Digitación de Textos",
+    "horas": 34,
+    "inicio": "2027-05-01",
+    "cierre": "2027-05-22"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 8,
+    "tipo": "Específico",
+    "modulo": "Organización de Archivos",
+    "horas": 34,
+    "inicio": "2027-05-29",
+    "cierre": "2027-06-19"
+  },
+  {
+    "programa": "Técnico Laboral en Auxiliar Administrativo",
+    "orden": 9,
+    "tipo": "Específico",
+    "modulo": "Gestión y Trámite de Documentos",
+    "horas": 34,
+    "inicio": "2027-06-26",
+    "cierre": "2027-07-17"
+  }
+]
