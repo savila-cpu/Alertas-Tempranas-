@@ -61,6 +61,7 @@ export default function ETDHPanel(){
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [program,setProgram]=useState('')
+  const [scheduleProgram,setScheduleProgram]=useState('')
   const [subject,setSubject]=useState('')
   const [status,setStatus]=useState('')
   const [search,setSearch]=useState('')
@@ -86,6 +87,10 @@ export default function ETDHPanel(){
       }))
       setPlan(planRows)
       setData(rows)
+      if(!scheduleProgram){
+        const firstProgram=[...new Set(planRows.map(p=>p.programa).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))[0]
+        if(firstProgram)setScheduleProgram(firstProgram)
+      }
     }catch(e){
       setData([])
       setError('No fue posible cargar la base ETDH: '+e.message)
@@ -115,10 +120,25 @@ export default function ETDHPanel(){
     return names
   },[plan])
 
+  const schedulePrograms=useMemo(()=>[...new Set(plan.map(p=>p.programa).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[plan])
+
   const planRows=useMemo(()=>plan
-    .filter(p=>!program||p.programa===program)
+    .filter(p=>!scheduleProgram||p.programa===scheduleProgram)
     .map(p=>({...p,estadoCronograma:scheduleStatus(p)}))
-    .sort((a,b)=>a.programa.localeCompare(b.programa,'es')||a.orden-b.orden),[plan,program])
+    .sort((a,b)=>a.orden-b.orden),[plan,scheduleProgram])
+
+  const currentPlanModule=useMemo(()=>planRows.find(p=>p.estadoCronograma==='En curso')||null,[planRows])
+  const nextPlanModule=useMemo(()=>planRows.find(p=>p.estadoCronograma==='Próximo')||null,[planRows])
+  const completedPlanModules=useMemo(()=>planRows.filter(p=>p.estadoCronograma==='Finalizado').length,[planRows])
+  const currentProgress=useMemo(()=>{
+    if(!currentPlanModule)return 0
+    const start=new Date(currentPlanModule.inicio+'T00:00:00').getTime()
+    const end=new Date(currentPlanModule.cierre+'T23:59:59').getTime()
+    const now=Date.now()
+    if(now<=start)return 0
+    if(now>=end)return 100
+    return Math.max(0,Math.min(100,Math.round(((now-start)/(end-start))*100)))
+  },[currentPlanModule])
 
   const subjectSummary=useMemo(()=>subjects.map(name=>{
     const rows=data.filter(r=>r.asignatura===name)
@@ -181,21 +201,69 @@ export default function ETDHPanel(){
       <div className="card stat"><span>Módulo actual</span><strong style={{fontSize:18}}>{activeModules.length?activeModules.join(' / '):'Sin módulo activo'}</strong><small>según cronograma</small></div>
     </div>
 
-    <section className="card page-card" style={{marginTop:18}}>
-      <div className="section-head"><div><h2>Plan de estudios y cronograma</h2><p className="muted">Secuencia oficial de módulos por programa. El estado se actualiza automáticamente según la fecha.</p></div></div>
-      <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:18}}>
-        <select value={program} onChange={e=>setProgram(e.target.value)}><option value="">Todos los programas</option>{programs.map(p=><option key={p}>{p}</option>)}</select>
+    <section className="card page-card etdh-plan-card" style={{marginTop:18}}>
+      <div className="section-head etdh-plan-head">
+        <div><h2>Plan de estudios y cronograma</h2><p className="muted">Ruta académica por programa. El estado se actualiza automáticamente según la fecha.</p></div>
+        <label className="etdh-plan-select">Programa
+          <select value={scheduleProgram} onChange={e=>setScheduleProgram(e.target.value)}>
+            {schedulePrograms.map(p=><option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
       </div>
-      <SortableTable rows={planRows} columns={[
-        {key:'programa',label:'Programa'},
-        {key:'orden',label:'Orden',numeric:true},
-        {key:'tipo',label:'Tipo'},
-        {key:'modulo',label:'Módulo'},
-        {key:'horas',label:'Horas presenciales',numeric:true},
-        {key:'inicio',label:'Inicio',render:r=>new Date(r.inicio+'T00:00:00').toLocaleDateString('es-CO')},
-        {key:'cierre',label:'Cierre',render:r=>new Date(r.cierre+'T00:00:00').toLocaleDateString('es-CO')},
-        {key:'estadoCronograma',label:'Estado',render:r=><span className={r.estadoCronograma==='En curso'?'pill':r.estadoCronograma==='Finalizado'?'pill':'pill'}>{r.estadoCronograma}</span>}
-      ]}/>
+
+      <div className="etdh-plan-overview">
+        <div>
+          <span>Ruta académica</span>
+          <strong>{planRows.length} módulos</strong>
+          <small>{completedPlanModules} finalizados · {currentPlanModule?'1 en curso':'0 en curso'} · {Math.max(0,planRows.length-completedPlanModules-(currentPlanModule?1:0))} próximos</small>
+        </div>
+        <div className="etdh-plan-progress-wrap">
+          <div className="etdh-plan-progress"><span style={{width:(planRows.length?Math.round((completedPlanModules+(currentPlanModule?currentProgress/100:0))/planRows.length*100):0)+'%'}}/></div>
+          <small>Avance del cronograma</small>
+        </div>
+      </div>
+
+      {currentPlanModule&&<div className="etdh-current-module">
+        <div className="etdh-current-main">
+          <span className="etdh-current-kicker">Módulo actual</span>
+          <h3>{currentPlanModule.modulo}</h3>
+          <p>{new Date(currentPlanModule.inicio+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})} — {new Date(currentPlanModule.cierre+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})}</p>
+          <div className="etdh-current-meta"><span>{currentPlanModule.tipo}</span><span>{currentPlanModule.horas} h</span><b>En curso</b></div>
+        </div>
+        <div className="etdh-current-progress">
+          <strong>{currentProgress}%</strong>
+          <span>del periodo transcurrido</span>
+          <div><i style={{width:currentProgress+'%'}}/></div>
+          {nextPlanModule&&<small>Próximo: <b>{nextPlanModule.modulo}</b> · {new Date(nextPlanModule.inicio+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})}</small>}
+        </div>
+      </div>}
+
+      <div className="etdh-route" aria-label="Ruta académica del programa">
+        {planRows.map((m,i)=><div className={'etdh-route-item '+(m.estadoCronograma==='En curso'?'is-current':m.estadoCronograma==='Finalizado'?'is-done':'is-next')} key={m.programa+'-'+m.orden}>
+          <div className="etdh-route-node">{m.estadoCronograma==='Finalizado'?'✓':m.orden}</div>
+          <div className="etdh-route-card">
+            <div className="etdh-route-top"><span>{m.tipo}</span><b>{m.estadoCronograma}</b></div>
+            <h4>{m.modulo}</h4>
+            <p>{m.horas} h · {new Date(m.inicio+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})} — {new Date(m.cierre+'T00:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short'})}</p>
+          </div>
+          {i<planRows.length-1&&<div className="etdh-route-line"/>}
+        </div>)}
+      </div>
+
+      <details className="etdh-plan-details">
+        <summary>Ver cronograma completo en tabla</summary>
+        <div className="etdh-plan-table">
+          <SortableTable rows={planRows} columns={[
+            {key:'orden',label:'#',numeric:true},
+            {key:'tipo',label:'Tipo'},
+            {key:'modulo',label:'Módulo'},
+            {key:'horas',label:'Horas',numeric:true},
+            {key:'inicio',label:'Inicio',render:r=>new Date(r.inicio+'T00:00:00').toLocaleDateString('es-CO')},
+            {key:'cierre',label:'Cierre',render:r=>new Date(r.cierre+'T00:00:00').toLocaleDateString('es-CO')},
+            {key:'estadoCronograma',label:'Estado',render:r=><span className="pill">{r.estadoCronograma}</span>}
+          ]}/>
+        </div>
+      </details>
     </section>
 
     <section className="card page-card" style={{marginTop:18}}>
