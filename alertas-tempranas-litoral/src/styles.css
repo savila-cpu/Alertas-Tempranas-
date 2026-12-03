@@ -314,3 +314,18 @@ thead .sticky-right-col{z-index:6;background:#f7f3ff!important}
   .styled-select-menu{min-width:100%}
   .risk-chart-controls label{min-width:100%}
 }
+
+
+/* Riesgo por bloque y corte - referencia multiserie */
+.risk-series-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:0 4px 10px;font-size:12px;color:#6f6780}
+.risk-series-legend span{display:inline-flex;align-items:center;gap:7px}
+.risk-series-legend i{width:18px;height:3px;border-radius:999px;display:inline-block}
+.risk-area-series{pointer-events:none}
+.risk-hover-line{stroke:#bdb7c8;stroke-width:1.2;stroke-dasharray:4 4}
+.risk-hover-column{cursor:pointer}
+.risk-tooltip-multi{min-width:210px;gap:8px}
+.risk-tooltip-multi>span{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:8px}
+.risk-tooltip-multi>span i{width:8px;height:8px;border-radius:50%}
+.risk-tooltip-multi>span em{font-style:normal;color:#665e72}
+.risk-tooltip-multi>span b{color:#373636}
+.risk-line-chart svg{overflow:visible}
