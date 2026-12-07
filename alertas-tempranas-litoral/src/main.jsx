@@ -1356,7 +1356,7 @@ function Dashboard({profile}){
             type="button"
             className="link-button"
             onClick={()=>{
-              setFilters(old=>({...old,programa:r.name}))
+              setFilters(old=>({...old,programa:[r.name]}))
               setStudentStatus('todos')
               setStudentSearch('')
               setStudentSort('alfabetico')
