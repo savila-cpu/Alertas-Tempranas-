@@ -1269,7 +1269,7 @@ function Dashboard({profile}){
         </div>
       </>}
 
-      {tab==='informe-academico'&&profile?.role!=='docente'&&<AcademicReport rows={finalRows} filters={filters}/>}
+      {tab==='informe-academico'&&profile?.role!=='docente'&&<AcademicReport rows={filtered} filters={filters}/>}
       
       {tab==='estudiantes'&&<section className="card page-card">
         <div className="page-title compact"><div><h1>Estudiantes</h1><p>Consulta de pérdidas definitivas del semestre. Virtual consolida los resultados finales de los bloques 1 y 2; Presencial toma el corte 3 definitivo.</p></div></div>
