@@ -45,10 +45,29 @@ function sourceProgramLabel(v){
 }
 function semesterFromCourseCode(v){
   const raw=String(v||'').toUpperCase()
-  const m=raw.match(/(?:^|[-_\s])(?:NS|DS|VS)(\d+)(?:[-_\s]|$)/)
+  const m=raw.match(/(?:^|[-_\s])(?:NS|DS|VS)(\d+)(?=[A-Z0-9_-]*)(?:[-_\s]|$)?/)
   if(m)return String(Number(m[1]))
+  const virtualShort=raw.match(/(?:^|[-_\s])V(\d+)(?:[-_\s]|$)/)
+  if(virtualShort)return String(Number(virtualShort[1]))
   const m2=raw.match(/(?:SEM|SEMESTRE)[-_\s]?(\d+)/)
   return m2?String(Number(m2[1])):''
+}
+
+function isPracticeSubject(r){
+  const subject=norm(r?.asignaturaUnificada||r?.asignatura)
+  const course=norm(r?.codigoCurso)
+  return subject.includes('practica')||course.startsWith('practicas')
+}
+
+function semesterForRecord(r,programMaxSemester){
+  const inferred=semesterFromCourseCode(r?.codigoCurso)
+  if(inferred)return inferred
+  if(isPracticeSubject(r)){
+    const program=sourceProgramLabel(r?.programa)
+    const max=programMaxSemester.get(program)
+    return max?String(max):''
+  }
+  return ''
 }
 
 function curriculumSubjectKey(v){
@@ -147,12 +166,23 @@ export default function AcademicReport({rows=[],filters={}}){
     .map(r=>sourceProgramLabel(r.programa))
     .filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[rows,summaryModality])
 
+  const programMaxSemester=useMemo(()=>{
+    const map=new Map()
+    for(const r of rows){
+      const program=sourceProgramLabel(r.programa)
+      const sem=Number(semesterForRecord(r,programMaxSemester)||0)
+      if(sem>0)map.set(program,Math.max(map.get(program)||0,sem))
+    }
+    return map
+  },[rows])
+
+
   const sourceSemesters=useMemo(()=>[...new Set(rows
     .filter(r=>
       (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
       (!summaryProgram.length||summaryProgram.includes(sourceProgramLabel(r.programa)))
     )
-    .map(r=>semesterFromCourseCode(r.codigoCurso))
+    .map(r=>semesterForRecord(r,programMaxSemester))
     .filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),[rows,summaryModality,summaryProgram])
 
   const programAcademicRows=useMemo(()=>{
@@ -160,7 +190,7 @@ export default function AcademicReport({rows=[],filters={}}){
     return rows.filter(r=>
       (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
       summaryProgram.includes(sourceProgramLabel(r.programa))&&
-      (!summarySemester.length||summarySemester.includes(semesterFromCourseCode(r.codigoCurso)))
+      (!summarySemester.length||summarySemester.includes(semesterForRecord(r,programMaxSemester)))
     )
   },[rows,summaryModality,summaryProgram,summarySemester])
 
