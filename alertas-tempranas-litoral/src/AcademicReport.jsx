@@ -529,30 +529,34 @@ export default function AcademicReport({rows=[],filters={}}){
 
       <div className="program-summary-filters">
         <label>Modalidad
-          <StyledSelect value={summaryModality} onChange={e=>{setSummaryModality(e.target.value);setSummaryProgram('');setSummaryPlan('');setSummarySemester('')}}>
-            <option value="Presencial">Presencial</option><option value="Virtual">Virtual</option>
+          <StyledSelect multiple value={summaryModality} onChange={e=>{setSummaryModality(e.target.value);setSummaryProgram([]);setSummaryPlan([]);setSummarySemester([])}}>
+            <option value="">Todas</option><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option>
           </StyledSelect>
         </label>
         <label>Programa
-          <StyledSelect value={summaryProgram} onChange={e=>{setSummaryProgram(e.target.value);setSummaryPlan('');setSummarySemester('')}}>
+          <StyledSelect multiple value={summaryProgram} onChange={e=>{setSummaryProgram(e.target.value);setSummaryPlan([]);setSummarySemester([])}}>
+            <option value="">Todos los programas</option>
             {curriculumPrograms.map(p=><option key={p} value={p}>{p}</option>)}
           </StyledSelect>
         </label>
         <label>Plan de estudios
-          <StyledSelect value={summaryPlan} onChange={e=>{setSummaryPlan(e.target.value);setSummarySemester('')}}>
+          <StyledSelect multiple value={summaryPlan} onChange={e=>{setSummaryPlan(e.target.value);setSummarySemester([])}}>
+            <option value="">Todos los planes</option>
             {curriculumPlans.map(p=><option key={p} value={p}>{p==='Renovado'?'Plan renovado':'Plan anterior'}</option>)}
           </StyledSelect>
         </label>
         <label>Semestre
-          <StyledSelect value={summarySemester} onChange={e=>setSummarySemester(e.target.value)}>
+          <StyledSelect multiple value={summarySemester} onChange={e=>setSummarySemester(e.target.value)}>
+            <option value="">Todos los semestres</option>
             {curriculumSemesters.map(s=><option key={s} value={String(s)}>Semestre {s}</option>)}
           </StyledSelect>
         </label>
+        <button type="button" className="ghost program-summary-clear" onClick={clearProgramSummaryFilters}>Limpiar filtros</button>
       </div>
 
       <div className="program-summary-meta">
-        <span><b>{matrixRows.length}</b> estudiantes identificados en el plan seleccionado</span>
-        <span><b>{matrixSubjects.length}</b> asignaturas en el semestre</span>
+        <span><b>{matrixRows.length}</b> estudiantes identificados en la selección</span>
+        <span><b>{matrixSubjects.length}</b> asignaturas visibles</span>
         {curriculumPlans.length>1&&<span className={planValidationCount?'summary-warning':''}><b>{planValidationCount}</b> estudiantes con plan por validar</span>}
       </div>
 
@@ -563,7 +567,7 @@ export default function AcademicReport({rows=[],filters={}}){
             {matrixSubjects.map(subject=><th key={subject} title={subject}>{subject}</th>)}
           </tr></thead>
           <tbody>
-            {matrixRows.length===0?<tr><td colSpan={Math.max(1,matrixSubjects.length+1)} className="program-matrix-empty">No hay estudiantes identificados para esta combinación.</td></tr>:
+            {matrixRows.length===0?<tr><td colSpan={Math.max(1,matrixSubjects.length+1)} className="program-matrix-empty">{summaryProgram.length?'No hay estudiantes identificados para esta combinación.':'Selecciona uno o más programas para visualizar los estudiantes.'}</td></tr>:
             matrixRows.map(student=><tr key={student.key}>
               <td className="program-matrix-student"><strong>{student.estudiante}</strong><small>{student.documento}</small></td>
               {matrixSubjects.map(subject=>{
