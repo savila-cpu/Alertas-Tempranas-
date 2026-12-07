@@ -29,6 +29,28 @@ function programMatchesPlan(program,planName){
   const common=[...aa].filter(x=>bb.has(x)).length
   return common/Math.max(aa.size,bb.size)>=.45
 }
+function sourceModality(r){
+  const p=norm(r?.programa)
+  if(p.includes(' virtual ' )||p.startsWith('virtual ')||p.endsWith(' virtual'))return 'Virtual'
+  if(p.includes(' presencial ' )||p.startsWith('presencial ')||p.endsWith(' presencial'))return 'Presencial'
+  return String(r?.modalidad||'Sin modalidad').trim()||'Sin modalidad'
+}
+function sourceProgramLabel(v){
+  return String(v||'Sin programa')
+    .replace(/^\s*\d+\s*-\s*/,'')
+    .replace(/^\s*Pregrado\s*-\s*/i,'')
+    .replace(/^\s*(Presencial|Virtual)\s*-\s*/i,'')
+    .replace(/\s+/g,' ')
+    .trim()
+}
+function semesterFromCourseCode(v){
+  const raw=String(v||'').toUpperCase()
+  const m=raw.match(/(?:^|[-_\s])(?:NS|DS|VS)(\d+)(?:[-_\s]|$)/)
+  if(m)return String(Number(m[1]))
+  const m2=raw.match(/(?:SEM|SEMESTRE)[-_\s]?(\d+)/)
+  return m2?String(Number(m2[1])):''
+}
+
 function curriculumSubjectKey(v){
   let k=norm(v)
   const aliases=[
@@ -118,101 +140,53 @@ export default function AcademicReport({rows=[],filters={}}){
     return ()=>{active=false}
   },[])
 
-  const curriculumPrograms=useMemo(()=>[...new Set(curriculum
-    .filter(x=>!summaryModality.length||summaryModality.includes(x.modalidad))
-    .map(x=>planProgramLabel(x.programaPlan))
-    .filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[curriculum,summaryModality])
+  const sourceModalities=useMemo(()=>[...new Set(rows.map(sourceModality).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[rows])
 
-  const curriculumPlans=useMemo(()=>[...new Set(curriculum
-    .filter(x=>
-      (!summaryModality.length||summaryModality.includes(x.modalidad))&&
-      (!summaryProgram.length||summaryProgram.includes(planProgramLabel(x.programaPlan)))
+  const sourcePrograms=useMemo(()=>[...new Set(rows
+    .filter(r=>!summaryModality.length||summaryModality.includes(sourceModality(r)))
+    .map(r=>sourceProgramLabel(r.programa))
+    .filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[rows,summaryModality])
+
+  const sourceSemesters=useMemo(()=>[...new Set(rows
+    .filter(r=>
+      (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
+      (!summaryProgram.length||summaryProgram.includes(sourceProgramLabel(r.programa)))
     )
-    .map(x=>x.plan).filter(Boolean))],[curriculum,summaryModality,summaryProgram])
-
-  const curriculumSemesters=useMemo(()=>[...new Set(curriculum
-    .filter(x=>
-      (!summaryModality.length||summaryModality.includes(x.modalidad))&&
-      (!summaryProgram.length||summaryProgram.includes(planProgramLabel(x.programaPlan)))&&
-      (!summaryPlan.length||summaryPlan.includes(x.plan))
-    )
-    .map(x=>Number(x.semestre)).filter(Boolean))].sort((a,b)=>a-b),[curriculum,summaryModality,summaryProgram,summaryPlan])
-
-  const selectedCurricula=useMemo(()=>curriculum.filter(x=>
-    (!summaryModality.length||summaryModality.includes(x.modalidad))&&
-    summaryProgram.length>0&&summaryProgram.includes(planProgramLabel(x.programaPlan))&&
-    (!summaryPlan.length||summaryPlan.includes(x.plan))&&
-    (!summarySemester.length||summarySemester.includes(String(x.semestre)))
-  ),[curriculum,summaryModality,summaryProgram,summaryPlan,summarySemester])
+    .map(r=>semesterFromCourseCode(r.codigoCurso))
+    .filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),[rows,summaryModality,summaryProgram])
 
   const programAcademicRows=useMemo(()=>{
     if(!summaryProgram.length)return []
     return rows.filter(r=>
-      (!summaryModality.length||summaryModality.some(m=>norm(r.modalidad)===norm(m)))&&
-      summaryProgram.some(p=>programMatchesPlan(r.programa,p))
+      (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
+      summaryProgram.includes(sourceProgramLabel(r.programa))&&
+      (!summarySemester.length||summarySemester.includes(semesterFromCourseCode(r.codigoCurso)))
     )
-  },[rows,summaryModality,summaryProgram])
-
-  const studentPlanDetection=useMemo(()=>{
-    const byStudent=groupBy(programAcademicRows,studentKey)
-    const detected=new Map()
-    for(const [key,rs] of byStudent){
-      const matchedProgram=summaryProgram.find(p=>programMatchesPlan(rs[0]?.programa,p))
-      if(!matchedProgram){detected.set(key,'Por validar');continue}
-      const candidatePlans=[...new Set(curriculum
-        .filter(x=>
-          (!summaryModality.length||summaryModality.includes(x.modalidad))&&
-          planProgramLabel(x.programaPlan)===matchedProgram
-        ).map(x=>x.plan))]
-      if(candidatePlans.length<=1){detected.set(key,candidatePlans[0]||'Por validar');continue}
-
-      const studentSubjects=new Set(rs.map(r=>curriculumSubjectKey(unifiedSubject(r))).filter(Boolean))
-      const scores=candidatePlans.map(planName=>{
-        const set=new Set(curriculum
-          .filter(x=>
-            (!summaryModality.length||summaryModality.includes(x.modalidad))&&
-            planProgramLabel(x.programaPlan)===matchedProgram&&x.plan===planName
-          )
-          .flatMap(x=>x.asignaturas||[]).map(curriculumSubjectKey))
-        let matches=0
-        for(const subject of studentSubjects)if(set.has(subject))matches++
-        return {plan:planName,matches}
-      }).sort((a,b)=>b.matches-a.matches)
-
-      const best=scores[0],second=scores[1]
-      detected.set(key,!best||best.matches===0||second&&best.matches===second.matches?'Por validar':best.plan)
-    }
-    return detected
-  },[programAcademicRows,curriculum,summaryModality,summaryProgram])
+  },[rows,summaryModality,summaryProgram,summarySemester])
 
   const matrixSubjects=useMemo(()=>{
     const seen=new Set(),out=[]
-    for(const item of selectedCurricula){
-      for(const subject of item.asignaturas||[]){
-        const key=curriculumSubjectKey(subject)
-        if(!seen.has(key)){seen.add(key);out.push(subject)}
-      }
+    for(const r of programAcademicRows){
+      const subject=unifiedSubject(r)
+      const key=curriculumSubjectKey(subject)
+      if(!seen.has(key)){seen.add(key);out.push(subject)}
     }
-    return out
-  },[selectedCurricula])
+    return out.sort((a,b)=>a.localeCompare(b,'es'))
+  },[programAcademicRows])
 
   const matrixRows=useMemo(()=>{
-    if(!selectedCurricula.length||!summaryProgram.length)return []
+    if(!summaryProgram.length)return []
     const byStudent=groupBy(programAcademicRows,studentKey)
     const out=[]
     for(const [key,rs] of byStudent){
-      const detected=studentPlanDetection.get(key)||'Por validar'
-      if(summaryPlan.length&&detected!=='Por validar'&&!summaryPlan.includes(detected))continue
-
       const latestBySubject=new Map()
       for(const r of rs){
         const sk=curriculumSubjectKey(unifiedSubject(r))
         const current=latestBySubject.get(sk)
-        const rank=Number(r.corte||0)*1000+Number(r.porcentaje||0)
-        const currentRank=current?Number(current.corte||0)*1000+Number(current.porcentaje||0):-1
+        const rank=(r.esResultadoFinal?100000:0)+Number(r.corte||0)*1000+Number(r.porcentaje||0)
+        const currentRank=current?((current.esResultadoFinal?100000:0)+Number(current.corte||0)*1000+Number(current.porcentaje||0)):-1
         if(!current||rank>=currentRank)latestBySubject.set(sk,r)
       }
-
       const cells={}
       for(const subject of matrixSubjects){
         const record=latestBySubject.get(curriculumSubjectKey(subject))
@@ -225,20 +199,17 @@ export default function AcademicReport({rows=[],filters={}}){
           cells[subject]={estado:'Pendiente',nota:null}
         }
       }
-
       out.push({
         key,
         estudiante:rs[0]?.estudiante||'Sin nombre',
         documento:rs[0]?.documento||key,
-        programa:cleanProgram(rs[0]?.programa),
-        planDetectado:detected,
+        programa:sourceProgramLabel(rs[0]?.programa),
+        semestre:semesterFromCourseCode(rs[0]?.codigoCurso)||'—',
         cells
       })
     }
     return out.sort((a,b)=>a.estudiante.localeCompare(b.estudiante,'es'))
-  },[selectedCurricula,summaryProgram,summaryPlan,programAcademicRows,studentPlanDetection,matrixSubjects])
-
-  const planValidationCount=useMemo(()=>[...studentPlanDetection.values()].filter(x=>x==='Por validar').length,[studentPlanDetection])
+  },[programAcademicRows,summaryProgram,matrixSubjects])
 
   function clearProgramSummaryFilters(){
     setSummaryModality([])
@@ -523,41 +494,36 @@ export default function AcademicReport({rows=[],filters={}}){
     </>}
 
     {view==='programa-resumen'&&<section className="card page-card program-summary-card">
-      <div className="section-head"><div><h2>Resumen por programa</h2><p className="muted">Estado de las asignaturas por estudiante, plan de estudios y semestre.</p></div></div>
+      <div className="section-head"><div><h2>Resumen por programa</h2><p className="muted">Prueba construida directamente con la base fuente: estudiantes, asignaturas y semestre inferido desde Código_curso.</p></div></div>
 
       {curriculumError&&<div className="banner danger">{curriculumError}</div>}
 
-      <div className="program-summary-filters">
+      <div className="program-summary-filters source-test-filters">
         <label>Modalidad
-          <StyledSelect multiple value={summaryModality} onChange={e=>{setSummaryModality(e.target.value);setSummaryProgram([]);setSummaryPlan([]);setSummarySemester([])}}>
-            <option value="">Todas</option><option value="Presencial">Presencial</option><option value="Virtual">Virtual</option>
+          <StyledSelect multiple value={summaryModality} onChange={e=>{setSummaryModality(e.target.value);setSummaryProgram([]);setSummarySemester([])}}>
+            <option value="">Todas</option>
+            {sourceModalities.map(m=><option key={m} value={m}>{m}</option>)}
           </StyledSelect>
         </label>
         <label>Programa
-          <StyledSelect multiple value={summaryProgram} onChange={e=>{setSummaryProgram(e.target.value);setSummaryPlan([]);setSummarySemester([])}}>
+          <StyledSelect multiple value={summaryProgram} onChange={e=>{setSummaryProgram(e.target.value);setSummarySemester([])}}>
             <option value="">Todos los programas</option>
-            {curriculumPrograms.map(p=><option key={p} value={p}>{p}</option>)}
-          </StyledSelect>
-        </label>
-        <label>Plan de estudios
-          <StyledSelect multiple value={summaryPlan} onChange={e=>{setSummaryPlan(e.target.value);setSummarySemester([])}}>
-            <option value="">Todos los planes</option>
-            {curriculumPlans.map(p=><option key={p} value={p}>{p==='Renovado'?'Plan renovado':'Plan anterior'}</option>)}
+            {sourcePrograms.map(p=><option key={p} value={p}>{p}</option>)}
           </StyledSelect>
         </label>
         <label>Semestre
           <StyledSelect multiple value={summarySemester} onChange={e=>setSummarySemester(e.target.value)}>
             <option value="">Todos los semestres</option>
-            {curriculumSemesters.map(s=><option key={s} value={String(s)}>Semestre {s}</option>)}
+            {sourceSemesters.map(s=><option key={s} value={s}>Semestre {s}</option>)}
           </StyledSelect>
         </label>
         <button type="button" className="ghost program-summary-clear" onClick={clearProgramSummaryFilters}>Limpiar filtros</button>
       </div>
 
       <div className="program-summary-meta">
-        <span><b>{matrixRows.length}</b> estudiantes identificados en la selección</span>
-        <span><b>{matrixSubjects.length}</b> asignaturas visibles</span>
-        {curriculumPlans.length>1&&<span className={planValidationCount?'summary-warning':''}><b>{planValidationCount}</b> estudiantes con plan por validar</span>}
+        <span><b>{matrixRows.length}</b> estudiantes encontrados en la base fuente</span>
+        <span><b>{matrixSubjects.length}</b> asignaturas registradas</span>
+        <span><b>{summarySemester.length?summarySemester.join(', '):'Todos'}</b> semestre(s)</span>
       </div>
 
       <div className="program-matrix-wrap">
