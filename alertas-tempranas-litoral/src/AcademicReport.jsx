@@ -185,14 +185,11 @@ export default function AcademicReport({rows=[],filters={}}){
     .map(r=>semesterForRecord(r,programMaxSemester))
     .filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),[rows,summaryModality,summaryProgram,programMaxSemester])
 
-  const programAcademicRows=useMemo(()=>{
-    if(!summaryProgram.length)return []
-    return rows.filter(r=>
-      (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
-      summaryProgram.includes(sourceProgramLabel(r.programa))&&
-      (!summarySemester.length||summarySemester.includes(semesterForRecord(r,programMaxSemester)))
-    )
-  },[rows,summaryModality,summaryProgram,summarySemester,programMaxSemester])
+  const programAcademicRows=useMemo(()=>rows.filter(r=>
+    (!summaryModality.length||summaryModality.includes(sourceModality(r)))&&
+    (!summaryProgram.length||summaryProgram.includes(sourceProgramLabel(r.programa)))&&
+    (!summarySemester.length||summarySemester.includes(semesterForRecord(r,programMaxSemester)))
+  ),[rows,summaryModality,summaryProgram,summarySemester,programMaxSemester])
 
   const matrixSubjects=useMemo(()=>{
     const seen=new Set(),out=[]
@@ -205,7 +202,6 @@ export default function AcademicReport({rows=[],filters={}}){
   },[programAcademicRows])
 
   const matrixRows=useMemo(()=>{
-    if(!summaryProgram.length)return []
     const byStudent=groupBy(programAcademicRows,studentKey)
     const out=[]
     for(const [key,rs] of byStudent){
@@ -239,7 +235,7 @@ export default function AcademicReport({rows=[],filters={}}){
       })
     }
     return out.sort((a,b)=>a.estudiante.localeCompare(b.estudiante,'es'))
-  },[programAcademicRows,summaryProgram,matrixSubjects,programMaxSemester])
+  },[programAcademicRows,matrixSubjects,programMaxSemester])
 
   function clearProgramSummaryFilters(){
     setSummaryModality([])
@@ -563,7 +559,7 @@ export default function AcademicReport({rows=[],filters={}}){
             {matrixSubjects.map(subject=><th key={subject} title={subject}>{subject}</th>)}
           </tr></thead>
           <tbody>
-            {matrixRows.length===0?<tr><td colSpan={Math.max(1,matrixSubjects.length+1)} className="program-matrix-empty">{summaryProgram.length?'No hay estudiantes identificados para esta combinación.':'Selecciona uno o más programas para visualizar los estudiantes.'}</td></tr>:
+            {matrixRows.length===0?<tr><td colSpan={Math.max(1,matrixSubjects.length+1)} className="program-matrix-empty">No hay estudiantes identificados para esta combinación.</td></tr>:
             matrixRows.map(student=><tr key={student.key}>
               <td className="program-matrix-student"><strong>{student.estudiante}</strong><small>{student.documento}</small></td>
               {matrixSubjects.map(subject=>{
