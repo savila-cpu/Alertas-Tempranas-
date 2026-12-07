@@ -1,11 +1,52 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { FileDown, Eye, X } from 'lucide-react'
 import SortableTable from './SortableTable'
+import StyledSelect from './StyledSelect'
 
 const studentKey=r=>String(r.documento||r.estudiante||'').trim()
 const cleanProgram=v=>String(v||'Sin programa').replace(/^\d+\s*-\s*/,'').trim()
 const cleanSubject=v=>String(v||'Sin asignatura').trim()
 const unifiedSubject=r=>String(r?.asignaturaUnificada||cleanSubject(r?.asignatura)).trim()
+
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/-virtual\b/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+const planProgramLabel=v=>String(v||'').replace(/\s*-?\s*renovado\s*/ig,' ').replace(/\s*-?\s*(presencial|virtual)\s*$/ig,'').replace(/\s+/g,' ').trim()
+function programCore(v){
+  return norm(planProgramLabel(cleanProgram(v)))
+    .replace(/\b(tecnica|tecnico|tecnologia|profesional|programa|gestion|en|de|del|la|el)\b/g,' ')
+    .replace(/\blogisticas\b/g,'logistica')
+    .replace(/\s+/g,' ').trim()
+}
+function programMatchesPlan(program,planName){
+  const a=programCore(program),b=programCore(planName)
+  if(!a||!b)return false
+  if(a===b||a.includes(b)||b.includes(a))return true
+  const aa=new Set(a.split(' ')),bb=new Set(b.split(' '))
+  const common=[...aa].filter(x=>bb.has(x)).length
+  return common/Math.max(aa.size,bb.size)>=.5
+}
+function curriculumSubjectKey(v){
+  let k=norm(v)
+  const aliases=[
+    [/taller de comunicaciones|competencias comunicativas/g,'competencias comunicativas'],
+    [/electiva tecnologica|tecnologia de la informacion y comunicacion|tecnologias de informacion y comunicacion/g,'tecnologias informacion comunicacion'],
+    [/diseno de proyectos de investigacion|diseno de proyectos|diseno proyectos|investigacion i/g,'investigacion i'],
+    [/bioestadistica|estadistica aplicada a la empresa/g,'estadistica'],
+    [/electiva empresarial|electiva ii/g,'electiva ii'],
+    [/electiva de internacionalizacion|electiva internacionalizacion|electiva internacional|electiva iii/g,'electiva iii'],
+    [/catedra litoralista para la paz/g,'catedra litoralista']
+  ]
+  for(const [re,to] of aliases)if(re.test(k))return to
+  return k.replace(/\s+/g,' ').trim()
+}
+async function loadCurriculumCatalog(){
+  const res=await fetch('/planes-estudio.json.gz.b64',{cache:'no-store'})
+  if(!res.ok)throw new Error('HTTP '+res.status)
+  const raw=(await res.text()).trim()
+  const bytes=Uint8Array.from(atob(raw),ch=>ch.charCodeAt(0))
+  if(typeof DecompressionStream==='undefined')throw new Error('El navegador no soporta la lectura del catálogo comprimido.')
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  return JSON.parse(await new Response(stream).text())
+}
 
 function groupBy(rows,keyFn){
   const m=new Map()
@@ -52,9 +93,127 @@ export default function AcademicReport({rows=[],filters={}}){
   const [selectedStudent,setSelectedStudent]=useState(null)
   const [selectedTeacher,setSelectedTeacher]=useState(null)
   const [lossCountFilter,setLossCountFilter]=useState(null)
+  const [curriculum,setCurriculum]=useState([])
+  const [curriculumError,setCurriculumError]=useState('')
+  const [summaryModality,setSummaryModality]=useState('Presencial')
+  const [summaryProgram,setSummaryProgram]=useState('')
+  const [summaryPlan,setSummaryPlan]=useState('')
+  const [summarySemester,setSummarySemester]=useState('')
 
   const finalRows=useMemo(()=>rows.filter(r=>r.esResultadoFinal&&r.notaFinalValida),[rows])
   const lostRows=useMemo(()=>finalRows.filter(r=>r.perdidoFinal),[finalRows])
+
+  useEffect(()=>{
+    let active=true
+    loadCurriculumCatalog().then(data=>{
+      if(!active)return
+      setCurriculum(Array.isArray(data)?data:[])
+      setCurriculumError('')
+    }).catch(err=>{if(active)setCurriculumError('No fue posible cargar los planes de estudio: '+err.message)})
+    return ()=>{active=false}
+  },[])
+
+  const curriculumPrograms=useMemo(()=>[...new Set(curriculum
+    .filter(x=>x.modalidad===summaryModality)
+    .map(x=>planProgramLabel(x.programaPlan))
+    .filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),[curriculum,summaryModality])
+
+  useEffect(()=>{
+    if(curriculumPrograms.length&&!curriculumPrograms.includes(summaryProgram))setSummaryProgram(curriculumPrograms[0])
+  },[curriculumPrograms,summaryProgram])
+
+  const curriculumPlans=useMemo(()=>[...new Set(curriculum
+    .filter(x=>x.modalidad===summaryModality&&planProgramLabel(x.programaPlan)===summaryProgram)
+    .map(x=>x.plan))],[curriculum,summaryModality,summaryProgram])
+
+  useEffect(()=>{
+    if(curriculumPlans.length&&!curriculumPlans.includes(summaryPlan))setSummaryPlan(curriculumPlans.includes('Renovado')?'Renovado':curriculumPlans[0])
+  },[curriculumPlans,summaryPlan])
+
+  const curriculumSemesters=useMemo(()=>[...new Set(curriculum
+    .filter(x=>x.modalidad===summaryModality&&planProgramLabel(x.programaPlan)===summaryProgram&&x.plan===summaryPlan)
+    .map(x=>Number(x.semestre)).filter(Boolean))].sort((a,b)=>a-b),[curriculum,summaryModality,summaryProgram,summaryPlan])
+
+  useEffect(()=>{
+    if(curriculumSemesters.length&&!curriculumSemesters.includes(Number(summarySemester)))setSummarySemester(String(curriculumSemesters[0]))
+  },[curriculumSemesters,summarySemester])
+
+  const selectedCurriculum=useMemo(()=>curriculum.find(x=>
+    x.modalidad===summaryModality&&
+    planProgramLabel(x.programaPlan)===summaryProgram&&
+    x.plan===summaryPlan&&
+    Number(x.semestre)===Number(summarySemester)
+  )||null,[curriculum,summaryModality,summaryProgram,summaryPlan,summarySemester])
+
+  const programAcademicRows=useMemo(()=>rows.filter(r=>
+    norm(r.modalidad)===norm(summaryModality)&&programMatchesPlan(r.programa,summaryProgram)
+  ),[rows,summaryModality,summaryProgram])
+
+  const studentPlanDetection=useMemo(()=>{
+    const byStudent=groupBy(programAcademicRows,studentKey)
+    const planSubjects={}
+    for(const planName of curriculumPlans){
+      planSubjects[planName]=new Set(curriculum
+        .filter(x=>x.modalidad===summaryModality&&planProgramLabel(x.programaPlan)===summaryProgram&&x.plan===planName)
+        .flatMap(x=>x.asignaturas||[]).map(curriculumSubjectKey))
+    }
+    const detected=new Map()
+    for(const [key,rs] of byStudent){
+      const studentSubjects=new Set(rs.map(r=>curriculumSubjectKey(unifiedSubject(r))).filter(Boolean))
+      const scores=curriculumPlans.map(planName=>{
+        const set=planSubjects[planName]||new Set()
+        let matches=0
+        for(const subject of studentSubjects)if(set.has(subject))matches++
+        return {plan:planName,matches}
+      }).sort((a,b)=>b.matches-a.matches)
+      const best=scores[0],second=scores[1]
+      const label=!best||best.matches===0?'Por validar':second&&best.matches===second.matches?'Por validar':best.plan
+      detected.set(key,label)
+    }
+    return detected
+  },[programAcademicRows,curriculum,curriculumPlans,summaryModality,summaryProgram])
+
+  const matrixSubjects=useMemo(()=>selectedCurriculum?.asignaturas||[],[selectedCurriculum])
+
+  const matrixRows=useMemo(()=>{
+    if(!selectedCurriculum)return []
+    const byStudent=groupBy(programAcademicRows,studentKey)
+    const out=[]
+    for(const [key,rs] of byStudent){
+      const detected=studentPlanDetection.get(key)||'Por validar'
+      if(curriculumPlans.length>1&&detected!==summaryPlan)continue
+      const latestBySubject=new Map()
+      for(const r of rs){
+        const sk=curriculumSubjectKey(unifiedSubject(r))
+        const current=latestBySubject.get(sk)
+        const rank=Number(r.corte||0)*1000+Number(r.porcentaje||0)
+        const currentRank=current?Number(current.corte||0)*1000+Number(current.porcentaje||0):-1
+        if(!current||rank>=currentRank)latestBySubject.set(sk,r)
+      }
+      const cells={}
+      for(const subject of matrixSubjects){
+        const record=latestBySubject.get(curriculumSubjectKey(subject))
+        if(!record){cells[subject]={estado:'No cursada',nota:null};continue}
+        if(record.esResultadoFinal&&record.notaFinalValida){
+          cells[subject]={estado:record.perdidoFinal?'Perdió':'Aprobó',nota:Number(record.promedio||0)}
+        }else if(Number(record.porcentaje||0)>0){
+          cells[subject]={estado:'En curso',nota:Number(record.promedio||0)}
+        }else{
+          cells[subject]={estado:'Pendiente',nota:null}
+        }
+      }
+      out.push({
+        key,
+        estudiante:rs[0]?.estudiante||'Sin nombre',
+        documento:rs[0]?.documento||key,
+        planDetectado:detected,
+        cells
+      })
+    }
+    return out.sort((a,b)=>a.estudiante.localeCompare(b.estudiante,'es'))
+  },[selectedCurriculum,programAcademicRows,studentPlanDetection,curriculumPlans,summaryPlan,matrixSubjects])
+
+  const planValidationCount=useMemo(()=>[...studentPlanDetection.values()].filter(x=>x==='Por validar').length,[studentPlanDetection])
 
   const students=useMemo(()=>new Set(finalRows.map(studentKey).filter(Boolean)),[finalRows])
   const lostStudents=useMemo(()=>new Set(lostRows.map(studentKey).filter(Boolean)),[lostRows])
@@ -217,13 +376,13 @@ export default function AcademicReport({rows=[],filters={}}){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='informe-academico-perdidas.csv';a.click();URL.revokeObjectURL(a.href)
   }
 
-  const periodLabel=filters.periodo||'Todos'
+  const periodLabel=Array.isArray(filters.periodo)?(filters.periodo.length?filters.periodo.join(', '):'Todos'):(filters.periodo||'Todos')
 
   return <section>
     <div className="page-title"><div><h1>Informe Académico</h1><p>Resultados definitivos y pérdidas académicas · Periodo {periodLabel}</p></div></div>
 
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:18}}>
-      {[['resumen','Resumen académico'],['programas','Programas y docentes'],['detalle','Detalle de estudiantes']].map(([id,label])=>
+      {[['resumen','Resumen académico'],['programas','Programas y docentes'],['detalle','Detalle de estudiantes'],['programa-resumen','Resumen por programa']].map(([id,label])=>
         <button key={id} className={view===id?'primary inline':'refresh'} onClick={()=>setView(id)}>{label}</button>
       )}
     </div>
@@ -330,6 +489,65 @@ export default function AcademicReport({rows=[],filters={}}){
       </section>
 
     </>}
+
+    {view==='programa-resumen'&&<section className="card page-card program-summary-card">
+      <div className="section-head"><div><h2>Resumen por programa</h2><p className="muted">Estado de las asignaturas por estudiante, plan de estudios y semestre.</p></div></div>
+
+      {curriculumError&&<div className="banner danger">{curriculumError}</div>}
+
+      <div className="program-summary-filters">
+        <label>Modalidad
+          <StyledSelect value={summaryModality} onChange={e=>{setSummaryModality(e.target.value);setSummaryProgram('');setSummaryPlan('');setSummarySemester('')}}>
+            <option value="Presencial">Presencial</option><option value="Virtual">Virtual</option>
+          </StyledSelect>
+        </label>
+        <label>Programa
+          <StyledSelect value={summaryProgram} onChange={e=>{setSummaryProgram(e.target.value);setSummaryPlan('');setSummarySemester('')}}>
+            {curriculumPrograms.map(p=><option key={p} value={p}>{p}</option>)}
+          </StyledSelect>
+        </label>
+        <label>Plan de estudios
+          <StyledSelect value={summaryPlan} onChange={e=>{setSummaryPlan(e.target.value);setSummarySemester('')}}>
+            {curriculumPlans.map(p=><option key={p} value={p}>{p==='Renovado'?'Plan renovado':'Plan anterior'}</option>)}
+          </StyledSelect>
+        </label>
+        <label>Semestre
+          <StyledSelect value={summarySemester} onChange={e=>setSummarySemester(e.target.value)}>
+            {curriculumSemesters.map(s=><option key={s} value={String(s)}>Semestre {s}</option>)}
+          </StyledSelect>
+        </label>
+      </div>
+
+      <div className="program-summary-meta">
+        <span><b>{matrixRows.length}</b> estudiantes identificados en el plan seleccionado</span>
+        <span><b>{matrixSubjects.length}</b> asignaturas en el semestre</span>
+        {curriculumPlans.length>1&&<span className={planValidationCount?'summary-warning':''}><b>{planValidationCount}</b> estudiantes con plan por validar</span>}
+      </div>
+
+      <div className="program-matrix-wrap">
+        <table className="program-matrix">
+          <thead><tr>
+            <th className="program-matrix-student">Estudiante</th>
+            {matrixSubjects.map(subject=><th key={subject} title={subject}>{subject}</th>)}
+          </tr></thead>
+          <tbody>
+            {matrixRows.length===0?<tr><td colSpan={Math.max(1,matrixSubjects.length+1)} className="program-matrix-empty">No hay estudiantes identificados para esta combinación.</td></tr>:
+            matrixRows.map(student=><tr key={student.key}>
+              <td className="program-matrix-student"><strong>{student.estudiante}</strong><small>{student.documento}</small></td>
+              {matrixSubjects.map(subject=>{
+                const cell=student.cells[subject]||{estado:'No cursada',nota:null}
+                const cls=cell.estado==='Aprobó'?'is-approved':cell.estado==='Perdió'?'is-lost':cell.estado==='En curso'?'is-current':cell.estado==='Pendiente'?'is-pending':'is-empty'
+                return <td key={subject}><div className={'program-status-cell '+cls}><b>{cell.nota===null?'—':cell.nota.toFixed(1)}</b><span>{cell.estado}</span></div></td>
+              })}
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="program-summary-legend">
+        <span><i className="is-approved"/>Aprobó</span><span><i className="is-lost"/>Perdió</span><span><i className="is-current"/>En curso</span><span><i className="is-pending"/>Pendiente</span><span><i className="is-empty"/>No cursada</span>
+      </div>
+    </section>}
 
     {view==='detalle'&&<section className="card page-card">
       <div className="section-head"><div><h2>Detalle de estudiantes con pérdidas</h2><p className="muted">Una fila por asignatura perdida definitivamente</p></div>
