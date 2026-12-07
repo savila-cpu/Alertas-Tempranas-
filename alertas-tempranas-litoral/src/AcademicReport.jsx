@@ -183,7 +183,7 @@ export default function AcademicReport({rows=[],filters={}}){
       (!summaryProgram.length||summaryProgram.includes(sourceProgramLabel(r.programa)))
     )
     .map(r=>semesterForRecord(r,programMaxSemester))
-    .filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),[rows,summaryModality,summaryProgram])
+    .filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),[rows,summaryModality,summaryProgram,programMaxSemester])
 
   const programAcademicRows=useMemo(()=>{
     if(!summaryProgram.length)return []
