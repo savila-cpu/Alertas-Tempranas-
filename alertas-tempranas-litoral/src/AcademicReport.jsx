@@ -333,7 +333,7 @@ export default function AcademicReport({rows=[],filters={}}){
         documento:r.documento,
         programa:cleanProgram(r.programa),
         modalidad:r.modalidad||'—',
-        bloque:normalize(r.modalidad).includes('virtual')?(r.bloque||'—'):'—',
+        bloque:norm(r.modalidad).includes('virtual')?(r.bloque||'—'):'—',
         docente:r.docente||'—',
         nota:Number(r.promedio||0),
         estado:r.perdidoFinal?'Perdió':'Aprobó'
