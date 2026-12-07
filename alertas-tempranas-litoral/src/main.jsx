@@ -283,6 +283,51 @@ function applyCutRiskRules(records){
   return records
 }
 
+function assignBasePrograms(records){
+  const byStudentPeriod=new Map()
+  const studentPeriodKey=r=>[
+    String(r.documento||r.estudiante||'').trim(),
+    String(r.periodo||'').trim()
+  ].join('||')
+
+  for(const r of records){
+    const studentKey=studentPeriodKey(r)
+    if(!studentKey.replace(/\|/g,''))continue
+    if(!byStudentPeriod.has(studentKey))byStudentPeriod.set(studentKey,new Map())
+    const programs=byStudentPeriod.get(studentKey)
+    const program=String(r.programa||'Sin programa').trim()
+    if(!programs.has(program))programs.set(program,{subjects:new Set(),courses:new Set(),rows:0})
+    const stats=programs.get(program)
+    const subjectId=String(r.codigoAsignatura||r.asignaturaUnificada||r.asignatura||'').trim()
+    const courseId=String(r.codigoCurso||'').trim()
+    if(subjectId)stats.subjects.add(subjectId)
+    if(courseId)stats.courses.add(courseId)
+    stats.rows++
+  }
+
+  const baseByStudentPeriod=new Map()
+  for(const [studentKey,programs] of byStudentPeriod){
+    const ranked=[...programs.entries()].sort((a,b)=>
+      b[1].subjects.size-a[1].subjects.size ||
+      b[1].courses.size-a[1].courses.size ||
+      b[1].rows-a[1].rows ||
+      String(a[0]).localeCompare(String(b[0]),'es')
+    )
+    if(ranked.length)baseByStudentPeriod.set(studentKey,ranked[0][0])
+  }
+
+  return records.map(r=>{
+    const programaOriginal=String(r.programa||'').trim()
+    const programaBase=baseByStudentPeriod.get(studentPeriodKey(r))||programaOriginal
+    return {
+      ...r,
+      programaOriginal,
+      programaBase,
+      programa:programaBase
+    }
+  })
+}
+
 function Login({ onLogin }) {
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
@@ -753,7 +798,7 @@ function Dashboard({profile}){
           if(!res.ok) throw new Error(`HTTP ${res.status}`)
           const text=await res.text()
           if(text.trim().startsWith('<!DOCTYPE')||text.includes('<html')) throw new Error('respuesta HTML')
-          const candidate=applyCutRiskRules(parseCSV(text).map(normalizeRecord))
+          const candidate=assignBasePrograms(applyCutRiskRules(parseCSV(text).map(normalizeRecord)))
           if(candidate.length >= 1000){ parsed=candidate; break }
           if(candidate.length){ lastError=`La fuente devolvió solo ${candidate.length} registros; se esperaba la pestaña completa de Notas. No se utilizará una hoja parcial.`; continue }
           lastError='La hoja respondió, pero no devolvió filas de datos.'
@@ -1021,7 +1066,7 @@ function Dashboard({profile}){
   // Corte 2 reemplaza la alerta histórica del Corte 1 para esa misma asignatura.
   const academicProgressKey=r=>[
     String(r.documento||r.estudiante||'').trim(),
-    String(r.programa||'').trim(),
+    String(r.programaOriginal||r.programa||'').trim(),
     normalize(r.asignaturaUnificada||subjectGroupName(r.asignatura)||''),
     normalize(r.modalidad||''),
     String(r.bloque||'').trim()
