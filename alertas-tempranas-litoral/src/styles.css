@@ -374,3 +374,8 @@ thead .sticky-right-col{z-index:6;background:#f7f3ff!important}
 .program-summary-filters{grid-template-columns:180px minmax(280px,1.5fr) 210px 180px auto}
 @media(max-width:1180px){.program-summary-filters{grid-template-columns:1fr 1.5fr 1fr}.program-summary-clear{justify-self:start}}
 @media(max-width:760px){.program-summary-filters{grid-template-columns:1fr}.program-summary-clear{width:100%}}
+
+
+.source-test-filters{grid-template-columns:190px minmax(320px,1.6fr) 190px auto}
+@media(max-width:980px){.source-test-filters{grid-template-columns:1fr 1.5fr}.source-test-filters .program-summary-clear{justify-self:start}}
+@media(max-width:650px){.source-test-filters{grid-template-columns:1fr}}
