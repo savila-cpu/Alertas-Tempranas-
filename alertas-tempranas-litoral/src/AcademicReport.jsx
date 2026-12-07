@@ -170,7 +170,7 @@ export default function AcademicReport({rows=[],filters={}}){
     const map=new Map()
     for(const r of rows){
       const program=sourceProgramLabel(r.programa)
-      const sem=Number(semesterForRecord(r,programMaxSemester)||0)
+      const sem=Number(semesterFromCourseCode(r.codigoCurso)||0)
       if(sem>0)map.set(program,Math.max(map.get(program)||0,sem))
     }
     return map
@@ -192,7 +192,7 @@ export default function AcademicReport({rows=[],filters={}}){
       summaryProgram.includes(sourceProgramLabel(r.programa))&&
       (!summarySemester.length||summarySemester.includes(semesterForRecord(r,programMaxSemester)))
     )
-  },[rows,summaryModality,summaryProgram,summarySemester])
+  },[rows,summaryModality,summaryProgram,summarySemester,programMaxSemester])
 
   const matrixSubjects=useMemo(()=>{
     const seen=new Set(),out=[]
@@ -234,12 +234,12 @@ export default function AcademicReport({rows=[],filters={}}){
         estudiante:rs[0]?.estudiante||'Sin nombre',
         documento:rs[0]?.documento||key,
         programa:sourceProgramLabel(rs[0]?.programa),
-        semestre:semesterFromCourseCode(rs[0]?.codigoCurso)||'—',
+        semestre:semesterForRecord(rs[0],programMaxSemester)||'—',
         cells
       })
     }
     return out.sort((a,b)=>a.estudiante.localeCompare(b.estudiante,'es'))
-  },[programAcademicRows,summaryProgram,matrixSubjects])
+  },[programAcademicRows,summaryProgram,matrixSubjects,programMaxSemester])
 
   function clearProgramSummaryFilters(){
     setSummaryModality([])
