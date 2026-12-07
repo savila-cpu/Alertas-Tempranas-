@@ -64,6 +64,7 @@ export default function ETDHPanel(){
   const [program,setProgram]=useState('')
   const [scheduleProgram,setScheduleProgram]=useState('')
   const [subject,setSubject]=useState('')
+  const [dashboardModule,setDashboardModule]=useState('')
   const [status,setStatus]=useState('')
   const [search,setSearch]=useState('')
   const [selectedStudent,setSelectedStudent]=useState(null)
@@ -88,6 +89,15 @@ export default function ETDHPanel(){
       }))
       setPlan(planRows)
       setData(rows)
+
+      const transversalPlan=planRows
+        .filter(p=>TRANSVERSALS.some(t=>t.toLowerCase()===String(p.modulo||'').toLowerCase()))
+        .sort((a,b)=>new Date(a.inicio)-new Date(b.inicio))
+      const today=Date.now()
+      const started=transversalPlan.filter(p=>new Date(p.inicio+'T00:00:00').getTime()<=today)
+      const latest=(started[started.length-1]||transversalPlan[0])?.modulo||''
+      setDashboardModule(current=>current||latest)
+
       if(!scheduleProgram){
         const firstProgram=[...new Set(planRows.map(p=>p.programa).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))[0]
         if(firstProgram)setScheduleProgram(firstProgram)
@@ -111,6 +121,11 @@ export default function ETDHPanel(){
     if(!q)return true
     return [r.estudiante,r.documento,r.programa,r.asignatura,r.docente].some(v=>String(v||'').toLowerCase().includes(q))
   }),[data,program,subject,status,search])
+
+  const dashboardRows=useMemo(()=>data.filter(r=>!dashboardModule||r.asignatura.toLowerCase()===dashboardModule.toLowerCase()),[data,dashboardModule])
+  const dashboardStudentIds=new Set(dashboardRows.map(r=>r.documento).filter(Boolean))
+  const dashboardLostStudentIds=new Set(dashboardRows.filter(r=>r.estado==='Perdió').map(r=>r.documento).filter(Boolean))
+  const dashboardPendingStudentIds=new Set(dashboardRows.filter(r=>r.estado==='Pendiente de nota').map(r=>r.documento).filter(Boolean))
 
   const studentIds=new Set(filtered.map(r=>r.documento).filter(Boolean))
   const lostStudentIds=new Set(filtered.filter(r=>r.estado==='Perdió').map(r=>r.documento).filter(Boolean))
@@ -194,12 +209,25 @@ export default function ETDHPanel(){
 
     {error&&<div className="banner danger">{error}</div>}
 
+    <div className="etdh-dashboard-filter card">
+      <div>
+        <span>Resumen por módulo</span>
+        <small>Por defecto se muestra el módulo transversal más reciente según el cronograma.</small>
+      </div>
+      <div className="etdh-dashboard-select">
+        <StyledSelect value={dashboardModule} onChange={e=>setDashboardModule(e.target.value)}>
+          <option value="">Todos los módulos</option>
+          {TRANSVERSALS.filter(s=>subjects.some(x=>x.toLowerCase()===s.toLowerCase())).map(s=><option key={s} value={s}>{s}</option>)}
+        </StyledSelect>
+      </div>
+    </div>
+
     <div className="stats etdh-stats">
-      <div className="card stat"><span>Estudiantes</span><strong>{studentIds.size}</strong><small>en el filtro actual</small></div>
-      <div className="card stat"><span>Programas</span><strong>{new Set(filtered.map(r=>r.programa)).size}</strong><small>técnicos laborales</small></div>
-      <div className="card stat risk"><span>Estudiantes con pérdidas</span><strong>{lostStudentIds.size}</strong><small>nota definitiva menor a 3,0</small></div>
-      <div className="card stat"><span>Pendientes</span><strong>{pendingStudentIds.size}</strong><small>curso finalizado sin nota definitiva</small></div>
-      <div className="card stat"><span>Módulo actual</span><strong style={{fontSize:18}}>{activeModules.length?activeModules.join(' / '):'Sin módulo activo'}</strong><small>según cronograma</small></div>
+      <div className="card stat"><span>Estudiantes</span><strong>{dashboardStudentIds.size}</strong><small>{dashboardModule||'Todos los módulos'}</small></div>
+      <div className="card stat"><span>Programas</span><strong>{new Set(dashboardRows.map(r=>r.programa)).size}</strong><small>técnicos laborales</small></div>
+      <div className="card stat risk"><span>Estudiantes con pérdidas</span><strong>{dashboardLostStudentIds.size}</strong><small>nota definitiva menor a 3,0</small></div>
+      <div className="card stat"><span>Pendientes</span><strong>{dashboardPendingStudentIds.size}</strong><small>módulo finalizado sin nota definitiva</small></div>
+      <div className="card stat"><span>Módulo consultado</span><strong style={{fontSize:18}}>{dashboardModule||'Todos los módulos'}</strong><small>{activeModules.includes(dashboardModule)?'En curso según cronograma':'selección aplicada'}</small></div>
     </div>
 
     <section className="card page-card etdh-plan-card" style={{marginTop:18}}>
