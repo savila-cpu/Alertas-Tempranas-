@@ -383,3 +383,11 @@ thead .sticky-right-col{z-index:6;background:#f7f3ff!important}
 
 .academic-modal-wide{width:min(1180px,94vw);max-width:1180px}
 @media(max-width:760px){.academic-modal-wide{width:96vw}}
+
+
+.etdh-dashboard-filter{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0 14px;padding:14px 18px}
+.etdh-dashboard-filter>div:first-child{display:flex;flex-direction:column;gap:3px}
+.etdh-dashboard-filter span{font-size:13px;font-weight:800;color:#373636}
+.etdh-dashboard-filter small{font-size:11px;color:#81778e}
+.etdh-dashboard-select{width:min(330px,100%)}
+@media(max-width:700px){.etdh-dashboard-filter{align-items:stretch;flex-direction:column}.etdh-dashboard-select{width:100%}}
